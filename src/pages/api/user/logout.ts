@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { serialize } from "cookie";
+import { stringifySetCookie } from "cookie";
 
 type Data = {
   message: string;
@@ -10,7 +10,9 @@ const handler = async (req: NextApiRequest, res: NextApiResponse<Data>) => {
     if (req?.method !== "POST") throw new Error("Invalid method");
     res.setHeader(
       "Set-Cookie",
-      serialize("authToken", "", {
+      stringifySetCookie({
+        name: "authToken",
+        value: "",
         path: "/",
       })
     );

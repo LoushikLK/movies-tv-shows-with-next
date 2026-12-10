@@ -1,112 +1,142 @@
+import Link from "next/link";
 import Layouts from "layouts";
 import Private from "layouts/Private";
 import { useApiData } from "hooks";
 import { useAppContext } from "context";
-import { Loader } from "components/core";
-import { Avatar } from "@mui/material";
 import { FavoriteCard } from "components/common";
+import { Badge, Skeleton } from "components/ui";
+
 const Profile = () => {
-  let { user } = useAppContext();
+  const { user } = useAppContext();
 
-  const { data, loading } = useApiData(`/api/user/${user?._id}`);
+  const userUrl = user?._id ? `/api/user/${user._id}` : null;
+  const favUrl = user?._id ? `/api/user/${user._id}/favorites` : null;
 
-  const favorites = useApiData(`/api/user/${user?._id}/favorites`);
+  const { data, loading } = useApiData(userUrl);
+  const favorites = useApiData(favUrl);
 
-  // console.log(favorites);
+  const profileData = data?.data;
+  const favItems: Array<{ showType: string; showId: string }> =
+    favorites?.data?.data?.favorites ?? [];
+
+  const initial = (
+    profileData?.userName?.[0] ||
+    profileData?.name?.[0] ||
+    "U"
+  ).toUpperCase();
 
   return (
-    <>
-      {loading ? (
-        <div className="w-full flex  min-h-screen items-center justify-center ">
-          <Loader height={400} width={400} />
-        </div>
-      ) : (
-        <Private>
-          <Layouts title="Profile">
-            <section className="w-full py-12 bg-white dark:bg-gray-900  ">
-              <div className="flex flex-col my-container  border border-gray-300/20 w-full rounded-3xl bg-gray-100/50 dark:bg-gray-800/70 ">
-                <div className="flex w-full gap-8 items-center py-3 border-b border-gray-300/20 px-8 ">
-                  <span className="text-base font-semibold text-black dark:text-white tracking-wide">
-                    Details
-                  </span>
-                  {/* <span className="text-base font-semibold text-black dark:text-gray-400 tracking-wide">
-                    Password & Security
-                  </span> */}
-                </div>
-                <div className="w-full p-8  flex">
-                  <div className="w-full md:w-1/6 flex justify-center ">
-                    <div>
-                      <Avatar
-                        alt={data?.data?.userName}
-                        className="relative !h-[7rem] !w-[7rem]   !overflow-hidden"
-                      />
-                    </div>
-                  </div>
-                  <div className="w-full gap-4 flex flex-col md:w-5/6">
-                    <span className="text-lg font-semibold text-black dark:text-white tracking-wide">
-                      Info
-                    </span>
-                    <span className="text-sm gap-1 flex flex-col font-semibold text-black dark:text-white tracking-wide">
-                      <span>Name</span>
-                      <span className="dark:text-gray-400">
-                        {data?.data?.name}{" "}
-                      </span>
-                    </span>
-                    <span className="text-sm gap-1 flex flex-col font-semibold text-black dark:text-white tracking-wide">
-                      <span>Email</span>
-                      <span className="dark:text-gray-400">
-                        {data?.data?.email}{" "}
-                      </span>
-                    </span>
-                    <span className="text-sm gap-1 flex flex-col font-semibold text-black dark:text-white tracking-wide">
-                      <span>Phone</span>
-                      <span className="dark:text-gray-400">
-                        {data?.data?.country && " + " + data?.data?.country}
-                        {data?.data?.phone}
-                      </span>
-                    </span>
-                    <span className="text-sm gap-1 flex flex-col font-semibold text-black dark:text-white tracking-wide">
-                      <span>Joined on</span>
-                      <span className="dark:text-gray-400">
-                        {new Date(data?.data?.created_at).toDateString()}
-                      </span>
-                    </span>
-                  </div>
-                </div>
+    <Private>
+      <Layouts title="Profile | MovieHub">
+        <section className="my-container overflow-x-hidden pt-24 pb-8 sm:pt-28 sm:pb-12 flex flex-col gap-8 sm:gap-10">
+          {/* Profile Card */}
+          <div className="liquid-glass rounded-3xl p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 border-b border-[var(--border-subtle)] pb-6">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-primary)] text-3xl font-extrabold text-white shadow-lg shadow-teal-500/25">
+                {initial}
               </div>
-              <div className="flex my-container py-8 flex-col">
-                <div className="text-lg font-semibold text-black dark:text-white tracking-wide">
-                  Favorites
-                </div>
-                {favorites?.data?.data?.favorites?.length > 0 ? (
-                  <div className="w-full grid grid-cols-12 gap-4 py-4 ">
-                    {favorites?.data?.data?.favorites?.map(
-                      (item: any, index: number) => (
-                        <div
-                          className=" xs:col-span-12  col-span-6 md:col-span-4 lg:col-span-3 xl:col-span-2 flex items-center justify-center "
-                          key={index}
-                        >
-                          <FavoriteCard
-                            type={item?.showType}
-                            id={item?.showId}
-                          />
-                        </div>
-                      )
-                    )}
+              <div className="flex-1">
+                {loading ? (
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="h-7 w-48" />
+                    <Skeleton className="h-4 w-32" />
                   </div>
                 ) : (
-                  <h3 className="font-medium tracking-wide text-lg border border-teal-500 text-black dark:text-white w-fit rounded-full p-2 mt-8 ">
-                    No favorites
-                  </h3>
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+                        {profileData?.name || "MovieHub Member"}
+                      </h1>
+                      {profileData?.userName && (
+                        <Badge variant="accent">@{profileData.userName}</Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-[var(--text-muted)]">
+                      {profileData?.email}
+                    </p>
+                  </>
                 )}
-
-                <div className="flex"></div>
               </div>
-            </section>
-          </Layouts>
-        </Private>
-      )}
-    </>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Email
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--text-primary)] break-all">
+                  {profileData?.email || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Phone
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">
+                  {profileData?.phone
+                    ? `${profileData.country ? `+${profileData.country} ` : ""}${profileData.phone}`
+                    : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Member Since
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">
+                  {profileData?.created_at
+                    ? new Date(profileData.created_at).toDateString()
+                    : "—"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Favorites Grid */}
+          <div>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
+                Your Favorites
+              </h2>
+              <Badge variant="default">{favItems.length} saved</Badge>
+            </div>
+
+            {favorites.loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-video w-full" rounded="xl" />
+                ))}
+              </div>
+            ) : favItems.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {favItems.map((item) => (
+                  <FavoriteCard
+                    key={`${item.showType}-${item.showId}`}
+                    type={item.showType}
+                    id={item.showId}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="liquid-glass rounded-3xl p-10 text-center">
+                <p className="text-base font-semibold text-[var(--text-primary)]">
+                  No favorites yet
+                </p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  Explore movies and TV shows and bookmark your favorites to see
+                  them here.
+                </p>
+                <Link
+                  href="/"
+                  className="mt-4 inline-flex h-10 items-center rounded-full bg-[var(--accent-primary)]/90 border border-white/25 px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_8px_20px_-4px_rgba(20,184,166,0.45)] hover:bg-[var(--accent-primary-hover)] transition-all"
+                >
+                  Browse Titles
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
+      </Layouts>
+    </Private>
   );
 };
 

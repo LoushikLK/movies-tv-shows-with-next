@@ -1,60 +1,55 @@
 import Layouts from "layouts";
 import { ContentContainer, Hero } from "components/common";
+import { CarouselSkeleton, HeroSkeleton } from "components/ui";
 import { useApiData } from "hooks";
-import { Loader } from "components/core";
+import type { TmdbPaginatedResponse } from "types/tmdb";
+
+const NEW_POPULAR_SECTIONS = [
+  {
+    path: "/api/tmdb/trending?mediaType=all&timeWindow=day&page=1",
+    title: "Trending Movies & TV Shows",
+  },
+  {
+    path: "/api/tmdb/discover?type=movie&category=discover&page=1",
+    title: "Explore Movies",
+  },
+  {
+    path: "/api/tmdb/discover?type=movie&category=discover&page=2",
+    title: "Discover More Movies",
+  },
+  {
+    path: "/api/tmdb/discover?type=tv&category=discover&page=1",
+    title: "Explore TV Shows",
+  },
+  {
+    path: "/api/tmdb/discover?type=tv&category=discover&page=2",
+    title: "Discover More TV Shows",
+  },
+];
 
 const NewPopular = () => {
-  let API_KEY = process?.env?.TMDB_API_KEY;
-
-  const seriesPage = [
-    {
-      path: `https://api.themoviedb.org/3/trending/all/day?${API_KEY}`,
-      title: "Trending Movies And TV Shows On MV",
-    },
-    {
-      path: `https://api.themoviedb.org/3/discover/movie?${API_KEY}&language=en-US&sort_by=popularity.desc&include_adult=true&include_video=false&page=1&with_watch_monetization_types=flatrate`,
-      title: "Explore Movies",
-    },
-    {
-      path: `
-      https://api.themoviedb.org/3/discover/movie?${API_KEY}&language=en-US&sort_by=popularity.desc&include_adult=true&include_video=false&page=2&with_watch_monetization_types=flatrate`,
-      title: "Discover Movies",
-    },
-    {
-      path: `https://api.themoviedb.org/3/discover/tv?${API_KEY}&language=en-US&sort_by=popularity.desc&page=1&timezone=America%2FNew_York&include_null_first_air_dates=false&with_watch_monetization_types=flatrate`,
-      title: "Explore TV Shows",
-    },
-    {
-      path: `https://api.themoviedb.org/3/discover/tv?${API_KEY}&language=en-US&sort_by=popularity.desc&page=2&timezone=America%2FNew_York&include_null_first_air_dates=false&with_watch_monetization_types=flatrate`,
-      title: "Top Rated   TV Shows ",
-    },
-  ];
-
-  const heroPage = useApiData(
-    `https://api.themoviedb.org/3/trending/all/day?${API_KEY}`
+  const heroPage = useApiData<TmdbPaginatedResponse>(
+    "/api/tmdb/trending?mediaType=all&timeWindow=day&page=1"
   );
 
-  console.log(heroPage);
-
   return (
-    <Layouts title="New And Popular | MV">
-      {heroPage?.loading ? (
-        <div className="flex items-center w-full h-screen justify-center">
-          <Loader height={400} width={400} />
-        </div>
+    <Layouts title="New & Popular | MovieHub">
+      {heroPage.loading ? (
+        <>
+          <HeroSkeleton />
+          <CarouselSkeleton />
+          <CarouselSkeleton />
+        </>
       ) : (
         <>
-          <Hero data={heroPage?.data?.results} />
-
-          {seriesPage.map((movie, index) => {
-            return (
-              <ContentContainer
-                path={movie.path}
-                title={movie.title}
-                key={index}
-              />
-            );
-          })}
+          <Hero data={heroPage.data?.results} />
+          {NEW_POPULAR_SECTIONS.map((section) => (
+            <ContentContainer
+              key={section.title}
+              path={section.path}
+              title={section.title}
+            />
+          ))}
         </>
       )}
     </Layouts>

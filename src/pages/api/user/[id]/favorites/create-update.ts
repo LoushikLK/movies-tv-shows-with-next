@@ -4,120 +4,91 @@ import type { NextApiRequest, NextApiResponse } from "next";
 
 type Data = {
   message?: string;
-  data?: any;
+  data?: {
+    added?: boolean;
+    favorites?: unknown;
+  };
 };
 
 const handler = async (req: NextApiRequest, res: NextApiResponse<Data>) => {
   try {
-    if (req?.method !== "POST") throw new Error("Method not supported");
+    if (req.method !== "POST") {
+      return res.status(405).json({ message: "Method not supported" });
+    }
 
-    let { id } = req?.query;
-    let { type, showId } = req?.body;
+    const userId = String(req.query.id ?? req.body?.user ?? "");
+    const normalizedType = String(req.body?.type ?? "").toUpperCase();
+    const normalizedShowId = String(req.body?.showId ?? "").trim();
 
-    if (!type || !showId) throw new Error("Send all parameters");
+    if (
+      !userId ||
+      !normalizedShowId ||
+      (normalizedType !== "MOVIE" && normalizedType !== "TV")
+    ) {
+      return res.status(400).json({ message: "Invalid bookmark parameters" });
+    }
 
-    const userExist = await favoritesModel.aggregate([
-      {
-        $match: {
-          user: id,
-        },
-      },
-    ]);
+    const existingDoc = await favoritesModel.findOne({ user: userId });
 
-    // console.log(userExist);
-
-    if (!userExist || userExist.length === 0) {
-      let newData = new favoritesModel({
-        user: id,
-        favorites: [
-          {
-            showId: showId,
-            showType: type,
-          },
-        ],
+    if (!existingDoc) {
+      const created = await favoritesModel.create({
+        user: userId,
+        favorites: [{ showId: normalizedShowId, showType: normalizedType }],
       });
 
-      let saved = await newData?.save();
-
-      if (!saved) throw new Error("No favorites created");
-
       return res.status(200).json({
-        message: "Favorites created successfully",
-        data: saved,
+        message: "Added to favorites",
+        data: { added: true, favorites: created.favorites },
       });
     }
 
-    let dataAlreadyExist = await favoritesModel.aggregate([
-      {
-        $match: {
-          user: id,
-        },
-      },
-      {
-        $unwind: "$favorites",
-      },
-      {
-        $match: {
-          "favorites.showId": String(showId),
-          "favorites.showType": String(type).toUpperCase(),
-        },
-      },
-    ]);
+    const alreadyBookmarked = existingDoc.favorites.some(
+      (item: { showId: string; showType: string }) =>
+        item.showId === normalizedShowId &&
+        String(item.showType).toUpperCase() === normalizedType
+    );
 
-    if (!dataAlreadyExist || dataAlreadyExist.length !== 0) {
-      let newData = await favoritesModel.findOneAndUpdate(
-        {
-          user: id,
-        },
+    if (alreadyBookmarked) {
+      const updated = await favoritesModel.findOneAndUpdate(
+        { user: userId },
         {
           $pull: {
             favorites: {
-              showId: String(showId),
-              showType: String(type).toUpperCase(),
+              showId: normalizedShowId,
+              showType: normalizedType,
             },
           },
-        }
+        },
+        { new: true }
       );
 
-      if (!newData) throw new Error(`Could not update favorites`);
-
       return res.status(200).json({
-        message: "Favorites removed successfully",
-        data: newData,
+        message: "Removed from favorites",
+        data: { added: false, favorites: updated?.favorites ?? [] },
       });
     }
 
-    let setNewMovie = await favoritesModel.updateOne(
-      {
-        user: id,
-      },
+    const updated = await favoritesModel.findOneAndUpdate(
+      { user: userId },
       {
         $push: {
           favorites: {
-            showId: showId,
-            showType: type,
+            showId: normalizedShowId,
+            showType: normalizedType,
           },
         },
       },
-      {
-        new: true,
-      }
+      { new: true }
     );
 
-    if (!setNewMovie) throw new Error("Couldn't update favorites");
-
-    res.status(200).json({
-      message: "Favorites updated successfully",
-      data: setNewMovie,
+    return res.status(200).json({
+      message: "Added to favorites",
+      data: { added: true, favorites: updated?.favorites ?? [] },
     });
   } catch (error) {
-    if (error instanceof Error) {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-    return res.status(404).json({
-      message: "Internal Server Error",
+    console.error("Favorites toggle error:", error);
+    return res.status(500).json({
+      message: "Failed to update favorites",
     });
   }
 };

@@ -2,13 +2,42 @@
 const nextConfig = {
   reactStrictMode: true,
   images: {
-    domains: ["image.tmdb.org", "www.gravatar.com"],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "image.tmdb.org",
+      },
+      {
+        protocol: "https",
+        hostname: "www.gravatar.com",
+      },
+    ],
   },
-  env: {
-    TMDB_API_KEY: "api_key=023e7fa152989334a68b0ed2985b5fb8",
-    MONGO_URL:
-      "mongodb+srv://lk09:movieshub@cluster0.gdshp.mongodb.net/movieshub?retryWrites=true&w=majority",
-    JWT_SECRET_KEY: "this-is-my-very-secure-secret-key",
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Service-Worker-Allowed",
+            value: "/",
+          },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/manifest+json",
+          },
+        ],
+      },
+    ];
   },
 };
 

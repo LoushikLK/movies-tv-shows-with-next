@@ -1,38 +1,38 @@
 import { ContentContainer, Hero } from "components/common";
-import { Loader } from "components/core";
+import { CarouselSkeleton, HeroSkeleton } from "components/ui";
 import { useApiData } from "hooks";
 import Layouts from "layouts";
+import type { TmdbPaginatedResponse } from "types/tmdb";
 
 const Home = () => {
-  const API_KEY = process?.env?.TMDB_API_KEY;
-
-  let hero = `https://api.themoviedb.org/3/movie/now_playing?${API_KEY}&language=en-US&page=1S&include_adult=true`;
-
-  const heroPage = useApiData(hero);
-
-  // console.log(heroPage);
+  const heroPage = useApiData<TmdbPaginatedResponse>(
+    "/api/tmdb/discover?type=movie&category=now_playing&page=1"
+  );
 
   return (
-    <Layouts title="Home MV">
-      {heroPage?.loading ? (
-        <div className="flex items-center w-full h-screen justify-center">
-          <Loader height={400} width={400} />
-        </div>
+    <Layouts title="MovieHub — Discover Movies & TV Shows">
+      {heroPage.loading ? (
+        <>
+          <HeroSkeleton />
+          <CarouselSkeleton />
+          <CarouselSkeleton />
+        </>
       ) : (
         <>
-          <Hero data={heroPage?.data?.results} />
+          <Hero data={heroPage.data?.results} />
 
           <ContentContainer
-            path={`https://api.themoviedb.org/3/trending/all/day?${API_KEY}&include_adult=true`}
-            title={"Popular on MovieHub"}
+            path="/api/tmdb/trending?mediaType=all&timeWindow=day&page=1"
+            title="Trending Today"
+            subtitle="What everyone is watching right now"
           />
           <ContentContainer
-            path={`https://api.themoviedb.org/3/movie/popular?${API_KEY}&language=en-US&page=1&include_adult=true`}
-            title={"Popular Movies On MovieHub"}
+            path="/api/tmdb/discover?type=movie&category=popular&page=1"
+            title="Popular Movies"
           />
           <ContentContainer
-            path={`https://api.themoviedb.org/3/tv/popular?${API_KEY}&language=en-US&page=1&include_adult=true`}
-            title={"Popular TV Shows On MovieHub"}
+            path="/api/tmdb/discover?type=tv&category=popular&page=1"
+            title="Popular TV Shows"
           />
         </>
       )}

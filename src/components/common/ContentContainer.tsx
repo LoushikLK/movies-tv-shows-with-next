@@ -1,48 +1,60 @@
-import { MovieCard } from "components/card";
-import { useApiData, useDetails } from "hooks";
-
 import React from "react";
+import { useApiData, useDetails } from "hooks";
+import { Carousel, CarouselSkeleton, MediaCard } from "components/ui";
+import type { TmdbMediaSummary, TmdbPaginatedResponse } from "types/tmdb";
 
 type Props = {
-  path: any;
+  path: string;
   title: string;
+  subtitle?: string;
 };
 
-const ContentContainer = ({ path, title }: Props) => {
-  // const [data , setData] = React.useState<any[]>([]);
-
-  const apiData: any = useApiData(path);
-
+const ContentContainer = ({ path, title, subtitle }: Props) => {
+  const apiData = useApiData<TmdbPaginatedResponse<TmdbMediaSummary>>(path);
   const tvGenre = useDetails.useGenres("tv");
-
   const movieGenre = useDetails.useGenres("movie");
 
-  return (
-    <section className="bg-white dark:bg-gray-900">
-      <div className="my-container pt-4 lg:pt-8">
-        <div className="flex gap-4 items-center">
-          <h1 className="text-teal-500 font-medium text-[1.5rem] lg:text-[2rem] tracking-wide ">
-            {title}
-          </h1>
-        </div>
+  if (apiData.loading) {
+    return <CarouselSkeleton />;
+  }
 
-        <div className=" relative gap-4 grid grid-cols-12 py-4">
-          {apiData?.data?.results?.map((movie: any, index: number) => {
-            return (
-              <div
-                className=" xs:col-span-12  col-span-6 md:col-span-4 lg:col-span-3 xl:col-span-2 flex items-center justify-center "
-                key={index}
-              >
-                <MovieCard
-                  moviesDetails={movie}
-                  genres={movie?.original_name ? tvGenre : movieGenre}
-                />
-              </div>
-            );
-          })}
+  if (apiData.error) {
+    return (
+      <section className="py-5">
+        <div className="my-container">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-center">
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+              {title}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
+              Unable to load this section right now.
+            </p>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    );
+  }
+
+  const results = apiData?.data?.results ?? [];
+  if (results.length === 0) {
+    return null;
+  }
+
+  return (
+    <Carousel title={title} subtitle={subtitle}>
+      {results.map((item) => {
+        const isTv = Boolean(
+          item?.media_type === "tv" ||
+            item?.first_air_date ||
+            (!item?.title && item?.name)
+        );
+        const genres = isTv
+          ? tvGenre?.data?.genres ?? []
+          : movieGenre?.data?.genres ?? [];
+
+        return <MediaCard key={item.id} item={item} genres={genres} />;
+      })}
+    </Carousel>
   );
 };
 

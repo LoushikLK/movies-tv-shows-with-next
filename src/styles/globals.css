@@ -1,72 +1,220 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.js";
 
-.my-container {
-  @apply container mx-auto;
+/* ==========================================================================
+   MovieHub Design System Tokens (Tailwind CSS v4 @theme + Light/Dark Vars)
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f5f9;
+  --bg-overlay: rgba(255, 255, 255, 0.84);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #0d9488;
+  --accent-primary-hover: #0f766e;
+  --accent-primary-soft: rgba(13, 148, 136, 0.12);
+  --accent-amber: #d97706;
+  --accent-amber-soft: rgba(217, 119, 6, 0.14);
+  --accent-danger: #dc2626;
+
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(15, 23, 42, 0.1);
+  --liquid-glass-bg: rgba(255, 255, 255, 0.62);
+  --liquid-glass-bg-hover: rgba(255, 255, 255, 0.8);
+  --liquid-glass-border: rgba(255, 255, 255, 0.72);
+  --liquid-glass-rim: rgba(15, 23, 42, 0.08);
+  --liquid-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  --liquid-input-bg: rgba(255, 255, 255, 0.55);
+  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+  --shadow-elevated: 0 20px 40px -12px rgba(15, 23, 42, 0.16);
+  --shimmer-base: #e2e8f0;
+  --shimmer-highlight: #f8fafc;
 }
 
+.dark {
+  --bg-canvas: #070b14;
+  --bg-surface: #0f1624;
+  --bg-surface-elevated: #172033;
+  --bg-overlay: rgba(7, 11, 20, 0.82);
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.24);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --accent-primary: #14b8a6;
+  --accent-primary-hover: #2dd4bf;
+  --accent-primary-soft: rgba(20, 184, 166, 0.14);
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.16);
+  --accent-danger: #ef4444;
+
+  --glass-bg: rgba(15, 22, 36, 0.64);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --liquid-glass-bg: rgba(13, 20, 34, 0.58);
+  --liquid-glass-bg-hover: rgba(23, 32, 51, 0.72);
+  --liquid-glass-border: rgba(255, 255, 255, 0.16);
+  --liquid-glass-rim: rgba(255, 255, 255, 0.08);
+  --liquid-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+  --liquid-input-bg: rgba(15, 23, 42, 0.48);
+  --shadow-card: 0 8px 28px -4px rgba(0, 0, 0, 0.45);
+  --shadow-elevated: 0 24px 48px -12px rgba(0, 0, 0, 0.72);
+  --shimmer-base: #151e30;
+  --shimmer-highlight: #22304a;
+}
+
+@theme {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-elevated: var(--bg-surface-elevated);
+  --color-overlay: var(--bg-overlay);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-amber-rating: var(--accent-amber);
+  --color-danger: var(--accent-danger);
+
+  --radius-card: 0.875rem;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.my-container {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+.glass-panel,
+.liquid-glass {
+  background-color: var(--liquid-glass-bg);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-highlight), var(--shadow-elevated);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+.liquid-glass-control {
+  background-color: var(--liquid-glass-bg);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-highlight), 0 4px 16px -4px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+.liquid-glass-control:hover {
+  background-color: var(--liquid-glass-bg-hover);
+}
+
+.liquid-glass-input {
+  background-color: var(--liquid-input-bg);
+  border: 1px solid var(--liquid-glass-border);
+  box-shadow: var(--liquid-glass-highlight);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* Shimmer animation for skeleton loaders */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--shimmer-base) 25%,
+    var(--shimmer-highlight) 50%,
+    var(--shimmer-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* Horizontal scroll-snap carousel */
 .content-section-scroll {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  overflow: hidden;
   overflow-x: auto;
   scrollbar-width: none;
   width: 100%;
   scroll-behavior: smooth;
-  justify-content: flex-start;
-
-  scroll-snap-type: x mandatory;
-  scroll-snap-type: mandatory;
-  scroll-snap-points-x: repeat(100%);
-  scroll-padding: 0px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .content-section-scroll::-webkit-scrollbar {
   display: none;
 }
 
-.card-genre:nth-child(even) {
-  @apply text-white bg-pink-600 shadow-md shadow-pink-500;
-}
-.card-genre:nth-child(odd) {
-  @apply text-white bg-purple-700 shadow-md shadow-purple-500;
-}
-
-.gradient-bg {
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-image: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 1),
-    rgba(0, 0, 0, 0)
-  );
-}
-
-.rating-icon .MuiRating-iconEmpty {
-  @apply text-gray-800 dark:text-gray-500;
+.hero-scrim {
+  background:
+    linear-gradient(
+      to top,
+      var(--bg-canvas) 0%,
+      rgba(7, 11, 20, 0.72) 40%,
+      rgba(7, 11, 20, 0.25) 100%
+    ),
+    linear-gradient(
+      to right,
+      rgba(7, 11, 20, 0.92) 0%,
+      rgba(7, 11, 20, 0.55) 45%,
+      rgba(7, 11, 20, 0.1) 100%
+    );
 }
 
 .login-ui {
-  background-image: url("../assets/static/register.jpg");
+  background-image:
+    linear-gradient(to bottom, rgba(7, 11, 20, 0.76), rgba(7, 11, 20, 0.94)),
+    url("../assets/static/register.jpg");
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
-  background-attachment: fixed;
-  height: 100%;
+  background-attachment: scroll;
+  min-height: 100vh;
   width: 100%;
 }
 
-.login-ui .MuiOutlinedInput-root {
-  height: 2.7rem !important;
-}
-
-.login-ui fieldset {
-  border: 1px solid #ffffff82;
-}
-
-.login-ui input {
-  @apply text-gray-200;
+@media (min-width: 768px) {
+  .login-ui {
+    background-attachment: fixed;
+  }
 }

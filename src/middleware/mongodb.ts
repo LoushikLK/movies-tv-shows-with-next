@@ -1,23 +1,16 @@
-import mongoose, { ConnectOptions } from "mongoose";
+import { NextApiHandler, NextApiRequest, NextApiResponse } from "next";
+import { connectToDatabase } from "lib/db/connect";
 
-const MONGO_URI: any = process.env.MONGO_URL;
-
-const dbConnect = (handler: any) => async (req: any, res: any) => {
-  try {
-    if (mongoose.connections[0].readyState) {
-      // Use current db connection
+const dbConnect =
+  (handler: NextApiHandler) =>
+  async (req: NextApiRequest, res: NextApiResponse) => {
+    try {
+      await connectToDatabase();
       return handler(req, res);
+    } catch (error) {
+      console.error("MongoDB connection error:", error);
+      return res.status(500).json({ message: "Database connection failed" });
     }
-    // Use new db connection
-    await mongoose.connect(MONGO_URI, {
-      useUnifiedTopology: true,
-      useNewUrlParser: true,
-    } as ConnectOptions);
-    return handler(req, res);
-  } catch (error) {
-    console.log(error);
-    return false;
-  }
-};
+  };
 
 export default dbConnect;

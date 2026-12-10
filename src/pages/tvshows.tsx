@@ -1,55 +1,51 @@
 import Layouts from "layouts";
 import { ContentContainer, Hero } from "components/common";
+import { CarouselSkeleton, HeroSkeleton } from "components/ui";
 import { useApiData } from "hooks";
-import { Loader } from "components/core";
+import type { TmdbPaginatedResponse } from "types/tmdb";
+
+const TV_SECTIONS = [
+  {
+    path: "/api/tmdb/discover?type=tv&category=on_the_air&page=1",
+    title: "Currently On The Air",
+  },
+  {
+    path: "/api/tmdb/discover?type=tv&category=airing_today&page=1",
+    title: "Airing Today",
+  },
+  {
+    path: "/api/tmdb/discover?type=tv&category=popular&page=1",
+    title: "Popular TV Shows",
+  },
+  {
+    path: "/api/tmdb/discover?type=tv&category=top_rated&page=1",
+    title: "Top Rated TV Shows",
+  },
+];
 
 const TvShows = () => {
-  let API_KEY = process?.env?.TMDB_API_KEY;
-
-  const seriesPage = [
-    {
-      path: `https://api.themoviedb.org/3/tv/on_the_air?${API_KEY}&language=en-US&page=1&include_adult=true`,
-      title: "Now Playing",
-    },
-    {
-      path: `https://api.themoviedb.org/3/tv/airing_today?${API_KEY}&language=en-US&page=1&include_adult=true`,
-      title: "New Arrive TV Shows",
-    },
-    {
-      path: `https://api.themoviedb.org/3/tv/popular?${API_KEY}&language=en-US&page=1&include_adult=true`,
-      title: "Popular TV Shows",
-    },
-    {
-      path: `https://api.themoviedb.org/3/tv/top_rated?${API_KEY}&language=en-US&page=1&include_adult=true`,
-      title: "Top Rated  TV Shows ",
-    },
-  ];
-
-  const heroPage = useApiData(
-    `https://api.themoviedb.org/3/tv/on_the_air?${API_KEY}&language=en-US&page=1&include_adult=true`
+  const heroPage = useApiData<TmdbPaginatedResponse>(
+    "/api/tmdb/discover?type=tv&category=on_the_air&page=1"
   );
 
-  // console.log(heroPage);
-
   return (
-    <Layouts title="TV Shows | MV">
-      {heroPage?.loading ? (
-        <div className="flex items-center w-full h-screen justify-center">
-          <Loader height={400} width={400} />
-        </div>
+    <Layouts title="TV Shows | MovieHub">
+      {heroPage.loading ? (
+        <>
+          <HeroSkeleton />
+          <CarouselSkeleton />
+          <CarouselSkeleton />
+        </>
       ) : (
         <>
-          <Hero data={heroPage?.data?.results} />
-
-          {seriesPage.map((movie, index) => {
-            return (
-              <ContentContainer
-                path={movie.path}
-                title={movie.title}
-                key={index}
-              />
-            );
-          })}
+          <Hero data={heroPage.data?.results} />
+          {TV_SECTIONS.map((section) => (
+            <ContentContainer
+              key={section.title}
+              path={section.path}
+              title={section.title}
+            />
+          ))}
         </>
       )}
     </Layouts>

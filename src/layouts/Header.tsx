@@ -1,188 +1,274 @@
 import {
+  InstallMobile,
   Logout,
   ModeNight,
-  Notifications,
+  Person,
   Search,
   WbSunny,
 } from "@mui/icons-material";
-import { Avatar, ClickAwayListener, Switch } from "@mui/material";
-import { SearchArea } from "components/search";
 import { useAppContext } from "context";
+import { usePwaInstall } from "hooks";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { ChangeEvent, useState } from "react";
-import Swal from "sweetalert2";
+import React, { useEffect, useRef, useState } from "react";
+import { useToast } from "components/ui";
 
-const Header = ({ setDarkTheme, darkTheme }: any) => {
-  const [showSearch, setShowSearch] = useState(false);
+interface HeaderProps {
+  darkTheme: boolean;
+  setDarkTheme: React.Dispatch<React.SetStateAction<boolean>>;
+  onOpenSearch: () => void;
+}
+
+const NAV_LINKS = [
+  { href: "/", text: "Home" },
+  { href: "/movies", text: "Movies" },
+  { href: "/tvshows", text: "TV Shows" },
+  { href: "/newpopular", text: "New & Popular" },
+];
+
+const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
   const [showProfile, setShowProfile] = useState(false);
 
+  const profileRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-
-  const handleTheme = (event: ChangeEvent<HTMLInputElement>) => {
-    setDarkTheme(!event.target.checked);
-  };
-
-  const navlinks = [
-    {
-      href: "/",
-      text: "Home",
-    },
-    {
-      href: "/movies",
-      text: "Movies",
-    },
-    {
-      href: "/tvshows",
-      text: "TV Shows",
-    },
-
-    {
-      href: "/newpopular",
-      text: "New & Popular",
-    },
-  ];
-
   const { user, refetchUser } = useAppContext();
+  const { toast } = useToast();
+  const { canInstallNative, isIosSafari, promptInstall } = usePwaInstall();
+
+  // Escape closes profile dropdown
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowProfile(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Close profile menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(e.target as Node)
+      ) {
+        setShowProfile(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Close profile menu on route change
+  useEffect(() => {
+    setShowProfile(false);
+  }, [router.asPath]);
+
+  const handleInstallClick = async () => {
+    if (canInstallNative) {
+      await promptInstall();
+      return;
+    }
+    if (isIosSafari) {
+      toast({
+        variant: "info",
+        title: "Install MovieHub on iOS",
+        description:
+          "Tap the Share button in Safari, then choose \"Add to Home Screen\".",
+        durationMs: 6000,
+      });
+    }
+  };
 
   const handleLogout = async () => {
     try {
       const response = await fetch("/api/user/logout", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
       });
-
-      let json = await response.json();
+      const json = await response.json();
 
       if (response.status !== 200) {
-        return Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: json.message,
+        toast({
+          variant: "error",
+          title: "Sign out failed",
+          description: json.message || "Please try again.",
         });
+        return;
       }
 
-      Swal.fire({
-        icon: "success",
-        title: "Success",
-        text: json.message,
+      setShowProfile(false);
+      toast({
+        variant: "success",
+        title: "Signed out",
+        description: json.message || "You have been signed out.",
       });
-
       refetchUser();
-    } catch (error) {
-      Swal.fire({
-        title: "Oops, something went wrong",
-        icon: "error",
-        text: "Oops, something went wrong. Please try again.",
+    } catch {
+      toast({
+        variant: "error",
+        title: "Something went wrong",
+        description: "Please try again.",
       });
     }
   };
 
-  const handleProfileClick = () => {
-    if (user?._id) return;
-    router.push("/login");
-  };
+  const userInitial = (
+    user?.userName?.[0] ||
+    user?.name?.[0] ||
+    ""
+  ).toUpperCase();
 
   return (
-    <nav className="bg-white  dark:bg-gray-900 z-50 sticky top-0 ">
-      <div className="my-container flex flex-row justify-between  ">
-        <div className="flex flex-row items-center">
-          <div className="text-teal-500 ">
-            <Link href={"/"}>
-              <a className="text-teal-500 text-[2.5rem] uppercase font-semibold  pr-6 tracking-wide ">
-                Movie Hub{" "}
-              </a>
-            </Link>
-          </div>
+    <header className="fixed top-3 inset-x-0 z-50 px-3 sm:px-6 pt-[env(safe-area-inset-top)] pointer-events-none">
+      <div className="pointer-events-auto mx-auto flex h-14 sm:h-[3.75rem] max-w-6xl items-center justify-between gap-3 rounded-full liquid-glass px-3 sm:px-5 transition-all duration-300">
+        {/* Left: Brand + Desktop Pill Nav */}
+        <div className="flex items-center gap-4 lg:gap-6 min-w-0">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] shrink-0 pl-1"
+          >
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white text-sm font-black shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_4px_12px_rgba(20,184,166,0.35)]">
+              M
+            </span>
+            <span>
+              Movie<span className="text-[var(--accent-primary)]">Hub</span>
+            </span>
+          </Link>
 
-          <ul className="flex flex-row items-center gap-4">
-            {navlinks.map((link, index) => {
+          <nav
+            className="hidden lg:flex items-center gap-1 rounded-full border border-[var(--liquid-glass-rim)] bg-white/5 dark:bg-white/[0.04] p-1"
+            aria-label="Main"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = router.pathname === link.href;
               return (
-                <li key={index} className="text-teal-500 ">
-                  <Link href={link.href}>
-                    <a className="text-teal-500 text-base  hover:text-teal-200 font-semibold tracking-wide ">
-                      {link.text}
-                    </a>
-                  </Link>
-                </li>
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
+                    isActive
+                      ? "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)]"
+                      : "text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {link.text}
+                </Link>
               );
             })}
-          </ul>
+          </nav>
         </div>
-        <div className="relative flex flex-row items-center gap-4">
-          <div
-            className=" flex items-center flex-row   overflow-hidden  cursor-pointer  "
-            onClick={() => {
-              setShowSearch(!showSearch);
-            }}
+
+        {/* Right: Install App, Search Pill, Theme Toggle Pill, Profile Pill */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {(canInstallNative || isIosSafari) && (
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              aria-label="Install MovieHub app"
+              title="Install MovieHub App"
+              className="inline-flex h-10 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-control border-[var(--accent-primary)]/40 px-3 text-xs font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer"
+            >
+              <InstallMobile sx={{ fontSize: 16 }} />
+              <span className="hidden sm:inline">Install App</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label="Open search"
+            className="inline-flex h-10 sm:h-9 items-center gap-2 rounded-full liquid-glass-control px-3 sm:px-3.5 text-sm text-[var(--text-muted)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)] transition-all cursor-pointer"
           >
-            <span className="relative flex items-center ">
-              <Search className=" text-teal-500 h-8 w-8 " />
-            </span>
-          </div>
-          <div className="flex items-center relative ">
-            <ClickAwayListener onClickAway={() => setShowProfile(false)}>
-              <div>
-                <span
-                  className="flex items-center cursor-pointer text-white font-medium tracking-wide "
-                  onClick={() => {
-                    setShowProfile(!showProfile);
-                  }}
+            <Search fontSize="small" className="text-[var(--accent-primary)]" />
+            <span className="hidden sm:inline">Search...</span>
+            <kbd className="hidden lg:inline-flex items-center rounded-full border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDarkTheme((prev) => !prev)}
+            aria-label={
+              darkTheme ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full liquid-glass-control text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--accent-primary)] transition-all cursor-pointer"
+          >
+            {darkTheme ? (
+              <WbSunny fontSize="small" className="text-amber-400" />
+            ) : (
+              <ModeNight fontSize="small" className="text-teal-600" />
+            )}
+          </button>
+
+          {/* User Menu / Sign In */}
+          <div className="relative" ref={profileRef}>
+            {user?._id ? (
+              <button
+                type="button"
+                onClick={() => setShowProfile((prev) => !prev)}
+                aria-label="Open user menu"
+                className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[var(--accent-primary)] text-sm font-bold text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_4px_12px_rgba(20,184,166,0.35)] hover:bg-[var(--accent-primary-hover)] transition-all cursor-pointer"
+              >
+                {userInitial || <Person fontSize="small" />}
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex h-10 sm:h-9 items-center rounded-full bg-[var(--accent-primary)] px-4 text-xs sm:text-sm font-semibold text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_4px_12px_rgba(20,184,166,0.35)] hover:bg-[var(--accent-primary-hover)] transition-all"
+              >
+                Sign In
+              </Link>
+            )}
+
+            {user?._id && showProfile && (
+              <div className="absolute right-0 mt-3 w-56 rounded-2xl liquid-glass p-1.5 shadow-2xl">
+                <div className="border-b border-[var(--border-subtle)] px-3 py-2">
+                  <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    {user?.name || user?.userName}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] truncate">
+                    {user?.email}
+                  </p>
+                </div>
+                <Link
+                  href="/profile"
+                  onClick={() => setShowProfile(false)}
+                  className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)] transition-colors"
                 >
-                  <Avatar
-                    alt="Remy Sharp"
-                    src={""}
-                    sx={{ width: "2rem", height: "2rem" }}
-                    onClick={handleProfileClick}
+                  <Person fontSize="small" />
+                  Profile &amp; Favorites
+                </Link>
+                {(canInstallNative || isIosSafari) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowProfile(false);
+                      void handleInstallClick();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)] transition-colors cursor-pointer"
                   >
-                    {(user?.userName && user?.userName[0]) ||
-                      (user?.name && user?.name[0])}
-                  </Avatar>
-                </span>
-                {user?._id && (
-                  <>
-                    {showProfile && (
-                      <span className="absolute flex-col flex h-fit w-full min-w-[15rem] bg-white dark:bg-gray-900 top-0 translate-y-[55%] rounded-sm right-0 ">
-                        <Link href={"/profile"}>
-                          <a className="text-black text-lg w-full  capitalize font-semibold px-4 py-2 hover:bg-gray-900 hover:dark:bg-white hover:text-white hover:dark:text-black cursor-pointer transition-all ease-in-out duration-300 dark:text-white ">
-                            {user?.userName || user?.name}
-                          </a>
-                        </Link>
-                        <span
-                          className="text-red-500 flex items-center gap-2 text-lg capitalize font-semibold px-4 py-2 hover:bg-gray-900 hover:dark:bg-white cursor-pointer transition-all ease-in-out duration-300  "
-                          onClick={handleLogout}
-                        >
-                          <Logout className="text-red-500  " />
-                          Logout
-                        </span>
-                      </span>
-                    )}
-                  </>
+                    <InstallMobile fontSize="small" />
+                    Install App
+                  </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[var(--accent-danger)] hover:bg-red-500/10 transition-colors cursor-pointer"
+                >
+                  <Logout fontSize="small" />
+                  Sign Out
+                </button>
               </div>
-            </ClickAwayListener>
-          </div>
-          <div className="flex items-center bg-gray-900 dark:bg-gray-200/95 ml-4 px-4 rounded-full ">
-            <span>
-              <ModeNight className="h-6 w-6 text-gray-500" />
-            </span>
-            <span className="flex items-center  cursor-pointer text-teal-500 font-medium tracking-wide ">
-              <Switch
-                checked={!darkTheme}
-                onChange={handleTheme}
-                inputProps={{ "aria-label": "controlled" }}
-              />
-            </span>
-            <span>
-              <WbSunny className="h-6 w-6 text-yellow-500" />
-            </span>
+            )}
           </div>
         </div>
       </div>
-      {showSearch && <SearchArea />}
-    </nav>
+    </header>
   );
 };
 

@@ -3,7 +3,7 @@ import { userModel } from "models/user";
 import type { NextApiRequest, NextApiResponse } from "next";
 import * as bcrypt from "bcrypt";
 import * as jwt from "jsonwebtoken";
-import { serialize } from "cookie";
+import { stringifySetCookie } from "cookie";
 
 type Data = {
   message?: string;
@@ -52,7 +52,9 @@ const login = async (req: NextApiRequest, res: NextApiResponse<Data>) => {
 
     res.setHeader(
       "Set-Cookie",
-      serialize("authToken", token, {
+      stringifySetCookie({
+        name: "authToken",
+        value: token,
         path: "/",
       })
     );

@@ -3,25 +3,28 @@ import { useApiData } from "hooks";
 import Layouts from "layouts";
 import { useRouter } from "next/router";
 import React from "react";
+import type { TmdbMediaDetails } from "types/tmdb";
 
-const Details = () => {
-  const routes = useRouter();
+const TvDetailsPage = () => {
+  const router = useRouter();
+  const id = typeof router.query.id === "string" ? router.query.id : null;
 
-  // console.log(routes.query);
-
-  let API_KEY = "api_key=023e7fa152989334a68b0ed2985b5fb8";
-
-  const apiData = useApiData(
-    `https://api.themoviedb.org/3/tv/${routes?.query?.id}?${API_KEY}&append_to_response=videos,aggregate_credits,content_ratings,episode_groups,images,recommendations,reviews,similar
-    &language=en-US`
+  const apiData = useApiData<TmdbMediaDetails>(
+    id ? `/api/tmdb/details/tv/${id}` : null
   );
-  // console.log(apiData);
+
+  const pageTitle =
+    apiData.data?.name || apiData.data?.original_name || "TV Show Details";
 
   return (
-    <Layouts title={"Movie Details"}>
-      <TvDetails data={apiData?.data} loading={apiData.loading} />
+    <Layouts title={`${pageTitle} | MovieHub`}>
+      <TvDetails
+        loading={!id || apiData.loading}
+        data={apiData.data}
+        error={apiData.error}
+      />
     </Layouts>
   );
 };
 
-export default Details;
+export default TvDetailsPage;

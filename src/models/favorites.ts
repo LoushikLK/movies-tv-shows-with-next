@@ -1,8 +1,10 @@
 import mongoose from "mongoose";
 
-let schema = new mongoose.Schema({
+const schema = new mongoose.Schema({
   user: {
     type: String,
+    required: true,
+    index: true,
   },
   favorites: [
     {
@@ -12,11 +14,16 @@ let schema = new mongoose.Schema({
       },
       showType: {
         type: String,
-        unique: true,
+        required: true,
+        enum: ["MOVIE", "TV"],
       },
     },
   ],
 });
+
+if (process.env.NODE_ENV !== "production" && mongoose.models.favorite) {
+  delete mongoose.models.favorite;
+}
 
 const favoritesModel =
   mongoose.models.favorite || mongoose.model("favorite", schema);

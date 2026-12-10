@@ -1,6 +1,6 @@
 import React from "react";
 import { LoadingAnimation } from "assets/animations";
-import Lottie from "react-lottie";
+import { Lottie } from "lottie-react";
 
 type Props = {
   title?: string;
@@ -9,17 +9,14 @@ type Props = {
 };
 
 const Loader = ({ title, height = 80, width = 80 }: Props) => {
-  const defaultOptions = {
-    loop: true,
-    autoplay: true,
-    animationData: LoadingAnimation,
-    rendererSettings: {
-      preserveAspectRatio: "xMidYMid slice",
-    },
-  };
   return (
     <div className="w-full flex flex-col items-center gap-4">
-      <Lottie options={defaultOptions} height={height} width={width} />
+      <Lottie
+        src={LoadingAnimation}
+        loop
+        autoplay
+        style={{ height, width }}
+      />
       <h3 className="font-medium tracking-wide text-center">{title}</h3>
     </div>
   );

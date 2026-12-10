@@ -1,14 +1,14 @@
 import mongoose from "mongoose";
 
-let schema = new mongoose.Schema({
+const schema = new mongoose.Schema({
   name: {
     type: String,
     required: true,
+    trim: true,
   },
   userName: {
     type: String,
-    required: true,
-    unique: true,
+    sparse: true,
   },
   isEmailVerified: {
     type: Boolean,
@@ -21,16 +21,18 @@ let schema = new mongoose.Schema({
   email: {
     type: String,
     required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
   },
   phone: {
     type: String,
-    required: true,
+    default: "",
   },
   country: {
     type: String,
-    required: true,
+    default: "",
   },
-
   password: {
     type: String,
     required: true,
@@ -50,6 +52,10 @@ let schema = new mongoose.Schema({
     type: String,
   },
 });
+
+if (process.env.NODE_ENV !== "production" && mongoose.models.user) {
+  delete mongoose.models.user;
+}
 
 const userModel = mongoose.models.user || mongoose.model("user", schema);
 
