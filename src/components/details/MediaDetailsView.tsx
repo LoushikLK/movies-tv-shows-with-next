@@ -15,6 +15,11 @@ import {
   openStreamripDownload,
   toggleFavoriteItem,
 } from "lib/utils/mediaActions";
+import {
+  BOOKMARKS_UPDATED_EVENT,
+  isLocallyBookmarked,
+  setLocalBookmark,
+} from "lib/utils/localBookmarks";
 import { useAppContext } from "context";
 import { VideoPlayer } from "components/common";
 import TvEpisodesSection from "./TvEpisodesSection";
@@ -58,9 +63,22 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
   const youtubeData = useDetails.useYoutubeData(data?.id ? title : null);
 
   useEffect(() => {
-    if (!user?._id || !data?.id) return;
-    let active = true;
+    if (!data?.id) return;
 
+    const syncLocal = () => {
+      setIsFavorite(isLocallyBookmarked(mediaType, data.id));
+    };
+    const timer = window.setTimeout(syncLocal, 0);
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+
+    if (!user?._id) {
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+      };
+    }
+
+    let active = true;
     (async () => {
       try {
         const response = await fetch(
@@ -76,34 +94,31 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
         );
         const json = await response.json();
         if (active && response.status === 200) {
-          setIsFavorite(Boolean(json?.data?.exist));
+          const exists = Boolean(json?.data?.exist);
+          setIsFavorite(exists || isLocallyBookmarked(mediaType, data.id));
+          if (exists) {
+            setLocalBookmark(mediaType, data.id, true);
+          }
         }
       } catch {
-        // Ignore silent check errors
+        // Ignore silent check errors; localStorage state remains intact
       }
     })();
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
     };
   }, [data?.id, mediaType, user?._id]);
 
   const handleToggleFavorite = async () => {
-    if (!user?._id) {
-      toast({
-        variant: "info",
-        title: "Sign in required",
-        description: "Please sign in to bookmark titles to your favorites.",
-      });
-      return;
-    }
-
     if (!data?.id) return;
     setFavoriteBusy(true);
 
     try {
       const result = await toggleFavoriteItem({
-        userId: user._id,
+        userId: user?._id || undefined,
         mediaType,
         showId: data.id,
       });

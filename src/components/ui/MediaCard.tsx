@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -15,6 +15,10 @@ import {
   openStreamripDownload,
   toggleFavoriteItem,
 } from "lib/utils/mediaActions";
+import {
+  BOOKMARKS_UPDATED_EVENT,
+  isLocallyBookmarked,
+} from "lib/utils/localBookmarks";
 import type { TmdbGenre, TmdbMediaSummary } from "types/tmdb";
 
 export interface MediaCardProps {
@@ -38,6 +42,18 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     item.media_type === "tv" || item.first_air_date || (!item.title && item.name)
   );
   const mediaType = isTv ? "tv" : "movie";
+
+  useEffect(() => {
+    const syncLocal = () => {
+      setBookmarked(isLocallyBookmarked(mediaType, item.id));
+    };
+    const timer = window.setTimeout(syncLocal, 0);
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+    };
+  }, [mediaType, item.id]);
   const href = isTv ? `/details/tv/${item.id}` : `/details/movie/${item.id}`;
   const title =
     item.title ||
@@ -67,21 +83,12 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     e.preventDefault();
     e.stopPropagation();
 
-    if (!user?._id) {
-      toast({
-        variant: "info",
-        title: "Sign in required",
-        description: "Please sign in to bookmark titles.",
-      });
-      return;
-    }
-
     if (bookmarkBusy) return;
     setBookmarkBusy(true);
 
     try {
       const result = await toggleFavoriteItem({
-        userId: user._id,
+        userId: user?._id || undefined,
         mediaType,
         showId: item.id,
       });

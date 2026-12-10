@@ -30,6 +30,8 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
     cached.promise = mongoose
       .connect(mongoUrl, {
         bufferCommands: false,
+        serverSelectionTimeoutMS: 3000,
+        connectTimeoutMS: 3000,
       } as ConnectOptions)
       .then((m) => m);
   }

@@ -21,19 +21,56 @@ export const AppContextProvider = ({ children }: Props) => {
   useEffect(() => {
     let mounted = true;
 
-    if (mounted) {
-      (async () => {
-        try {
-          setLoading(true);
-          let response = await fetch("/api/user/self");
-          let user = await response.json();
-          setUser(user?.data);
-          setLoading(false);
-        } catch (error) {
+    (async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/api/user/self");
+        if (!response.ok) {
+          if (mounted) {
+            setUser({
+              _id: "",
+              name: "",
+              userName: "",
+              email: "",
+              phone: "",
+              country: "",
+            });
+          }
+          return;
+        }
+        const json = await response.json().catch(() => null);
+        if (mounted) {
+          setUser(
+            json?.data && typeof json.data === "object"
+              ? json.data
+              : {
+                  _id: "",
+                  name: "",
+                  userName: "",
+                  email: "",
+                  phone: "",
+                  country: "",
+                }
+          );
+        }
+      } catch {
+        if (mounted) {
+          setUser({
+            _id: "",
+            name: "",
+            userName: "",
+            email: "",
+            phone: "",
+            country: "",
+          });
+        }
+      } finally {
+        if (mounted) {
           setLoading(false);
         }
-      })();
-    }
+      }
+    })();
+
     return () => {
       mounted = false;
     };

@@ -1,4 +1,8 @@
 import type { MediaType } from "types/tmdb";
+import {
+  setLocalBookmark,
+  toggleLocalBookmark,
+} from "./localBookmarks";
 
 const STREAMRIP_BASE_URL = "https://streamrip.fun";
 
@@ -49,33 +53,62 @@ export function openStreamripDownload(
 }
 
 export async function toggleFavoriteItem(params: {
-  userId: string;
+  userId?: string;
   mediaType: MediaType;
   showId: string | number;
-}): Promise<{ ok: boolean; added?: boolean; message: string }> {
-  const response = await fetch(
-    `/api/user/${params.userId}/favorites/create-update`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: params.mediaType === "tv" ? "TV" : "MOVIE",
-        showId: String(params.showId),
-      }),
-    }
-  );
+}): Promise<{ ok: boolean; added?: boolean; message: string; source?: "remote" | "local" }> {
+  const showId = String(params.showId ?? "").trim();
+  if (!showId) {
+    return { ok: false, message: "Invalid title ID" };
+  }
 
-  const json = await response.json();
-  if (!response.ok) {
+  // If user is not signed in, persist directly in localStorage
+  if (!params.userId) {
+    const added = toggleLocalBookmark(params.mediaType, showId);
     return {
-      ok: false,
-      message: json?.message || "Could not update bookmark",
+      ok: true,
+      added,
+      source: "local",
+      message: added ? "Saved to bookmarks" : "Removed from bookmarks",
     };
   }
 
+  try {
+    const response = await fetch(
+      `/api/user/${params.userId}/favorites/create-update`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: params.mediaType === "tv" ? "TV" : "MOVIE",
+          showId,
+        }),
+      }
+    );
+
+    const json = await response.json().catch(() => ({}));
+    if (response.ok) {
+      const added =
+        typeof json?.data?.added === "boolean" ? json.data.added : undefined;
+      if (typeof added === "boolean") {
+        setLocalBookmark(params.mediaType, showId, added);
+      }
+      return {
+        ok: true,
+        added,
+        source: "remote",
+        message: json?.message || "Updated favorites",
+      };
+    }
+  } catch {
+    // Fall back to localStorage if network/MongoDB/Redis fails
+  }
+
+  const added = toggleLocalBookmark(params.mediaType, showId);
   return {
     ok: true,
-    added: typeof json?.data?.added === "boolean" ? json.data.added : undefined,
-    message: json?.message || "Updated favorites",
+    added,
+    source: "local",
+    message: added ? "Saved locally to bookmarks" : "Removed from local bookmarks",
   };
 }

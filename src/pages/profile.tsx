@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Layouts from "layouts";
 import Private from "layouts/Private";
@@ -5,9 +6,25 @@ import { useApiData } from "hooks";
 import { useAppContext } from "context";
 import { FavoriteCard } from "components/common";
 import { Badge, Skeleton } from "components/ui";
+import {
+  BOOKMARKS_UPDATED_EVENT,
+  getLocalBookmarks,
+  type LocalBookmarkItem,
+} from "lib/utils/localBookmarks";
 
 const Profile = () => {
   const { user } = useAppContext();
+  const [localItems, setLocalItems] = useState<LocalBookmarkItem[]>([]);
+
+  useEffect(() => {
+    const sync = () => setLocalItems(getLocalBookmarks());
+    const timer = window.setTimeout(sync, 0);
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, sync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, sync);
+    };
+  }, []);
 
   const userUrl = user?._id ? `/api/user/${user._id}` : null;
   const favUrl = user?._id ? `/api/user/${user._id}/favorites` : null;
@@ -15,9 +32,25 @@ const Profile = () => {
   const { data, loading } = useApiData(userUrl);
   const favorites = useApiData(favUrl);
 
-  const profileData = data?.data;
-  const favItems: Array<{ showType: string; showId: string }> =
+  const profileData = data?.data || user;
+  const remoteFavItems: Array<{ showType: string; showId: string }> =
     favorites?.data?.data?.favorites ?? [];
+
+  const mergedMap = new Map<string, { showType: string; showId: string }>();
+  for (const item of remoteFavItems) {
+    const key = `${String(item.showType).toUpperCase()}-${String(item.showId)}`;
+    mergedMap.set(key, {
+      showType: String(item.showType).toUpperCase(),
+      showId: String(item.showId),
+    });
+  }
+  for (const item of localItems) {
+    const key = `${item.showType}-${item.showId}`;
+    if (!mergedMap.has(key)) {
+      mergedMap.set(key, { showType: item.showType, showId: item.showId });
+    }
+  }
+  const favItems = Array.from(mergedMap.values());
 
   const initial = (
     profileData?.userName?.[0] ||

@@ -18,6 +18,11 @@ import {
   openStreamripDownload,
   toggleFavoriteItem,
 } from "lib/utils/mediaActions";
+import {
+  BOOKMARKS_UPDATED_EVENT,
+  isLocallyBookmarked,
+  setLocalBookmark,
+} from "lib/utils/localBookmarks";
 import VideoPlayer from "./VideoPlayer";
 import type { TmdbMediaSummary, YoutubeSearchResponse } from "types/tmdb";
 
@@ -56,9 +61,19 @@ const Hero = ({ data = [] }: HeroProps) => {
   const mediaType = isTv ? "tv" : "movie";
 
   useEffect(() => {
-    if (!user?._id || !current?.id) {
-      setIsBookmarked(false);
-      return;
+    if (!current?.id) return;
+
+    const syncLocal = () => {
+      setIsBookmarked(isLocallyBookmarked(mediaType, current.id));
+    };
+    const timer = window.setTimeout(syncLocal, 0);
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+
+    if (!user?._id) {
+      return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
+      };
     }
 
     let active = true;
@@ -77,15 +92,21 @@ const Hero = ({ data = [] }: HeroProps) => {
         );
         const json = await response.json();
         if (active && response.status === 200) {
-          setIsBookmarked(Boolean(json?.data?.exist));
+          const exists = Boolean(json?.data?.exist);
+          setIsBookmarked(exists || isLocallyBookmarked(mediaType, current.id));
+          if (exists) {
+            setLocalBookmark(mediaType, current.id, true);
+          }
         }
       } catch {
-        // Ignore silent check errors
+        // Ignore silent check errors; localStorage state remains intact
       }
     })();
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, syncLocal);
     };
   }, [user?._id, current?.id, mediaType]);
 
@@ -138,19 +159,10 @@ const Hero = ({ data = [] }: HeroProps) => {
   };
 
   const handleHeroBookmark = async () => {
-    if (!user?._id) {
-      toast({
-        variant: "info",
-        title: "Sign in required",
-        description: "Please sign in to bookmark titles to your favorites.",
-      });
-      return;
-    }
-
     setBookmarkBusy(true);
     try {
       const result = await toggleFavoriteItem({
-        userId: user._id,
+        userId: user?._id || undefined,
         mediaType,
         showId: current.id,
       });
