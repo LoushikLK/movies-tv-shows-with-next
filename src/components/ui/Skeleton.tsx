@@ -28,7 +28,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
 export const HeroSkeleton: React.FC = () => (
   <div className="relative w-full min-h-[68vh] sm:min-h-[82vh] overflow-hidden bg-[var(--bg-surface)]">
-    <div className="my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-20 sm:pb-16 sm:pt-28 gap-5">
+    <div className="my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-24 sm:pb-16 sm:pt-28 gap-5">
       <div className="flex gap-2">
         <Skeleton className="h-6 w-20" rounded="full" />
         <Skeleton className="h-6 w-16" rounded="full" />
@@ -67,9 +67,12 @@ export const CarouselSkeleton: React.FC<{ count?: number }> = ({ count = 4 }) =>
 
 export const DetailsSkeleton: React.FC = () => (
   <div className="min-h-screen bg-[var(--bg-canvas)]">
-    <div className="my-container py-12 flex flex-col md:flex-row gap-8">
-      <Skeleton className="w-64 sm:w-72 aspect-[2/3] shrink-0" rounded="xl" />
-      <div className="flex-1 flex flex-col gap-4 pt-4">
+    <div className="my-container pt-24 pb-12 sm:pt-28 sm:pb-16 flex flex-col md:flex-row gap-6 md:gap-8 items-start">
+      <Skeleton
+        className="w-44 sm:w-60 md:w-64 aspect-[2/3] shrink-0 mx-auto md:mx-0"
+        rounded="xl"
+      />
+      <div className="flex-1 w-full flex flex-col gap-4 pt-2">
         <Skeleton className="h-10 w-3/4" rounded="xl" />
         <div className="flex gap-2">
           <Skeleton className="h-6 w-20" rounded="full" />
@@ -78,8 +81,8 @@ export const DetailsSkeleton: React.FC = () => (
         </div>
         <Skeleton className="h-24 w-full max-w-2xl" rounded="xl" />
         <div className="flex gap-3 pt-2">
-          <Skeleton className="h-11 w-40" rounded="xl" />
-          <Skeleton className="h-11 w-36" rounded="xl" />
+          <Skeleton className="h-11 w-40" rounded="full" />
+          <Skeleton className="h-11 w-36" rounded="full" />
         </div>
       </div>
     </div>

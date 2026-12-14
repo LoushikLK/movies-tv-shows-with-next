@@ -38,6 +38,7 @@ const SearchCard = ({ result, onSelect }: SearchCardProps) => {
             src={`https://image.tmdb.org/t/p/w200${result.poster_path}`}
             alt={title}
             fill
+            unoptimized
             sizes="48px"
             className="object-cover"
           />

@@ -41,6 +41,7 @@ export default async function handler(
       fetcher: () =>
         fetchFromTmdb(`/${type}/${id}`, {
           append_to_response: appendToResponse,
+          include_image_language: "en,null",
         }),
     });
 

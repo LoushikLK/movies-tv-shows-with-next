@@ -171,6 +171,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             src={imageUrl}
             alt={title}
             fill
+            unoptimized
             sizes="(max-width: 640px) 248px, (max-width: 1024px) 320px, 384px"
             loading="lazy"
             className="object-cover transition-transform duration-500 group-hover:scale-105"

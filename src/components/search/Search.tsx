@@ -202,6 +202,7 @@ const SearchArea = ({ onClose }: SearchAreaProps) => {
                         src={`https://image.tmdb.org/t/p/w500${item.poster_path}`}
                         alt={title}
                         fill
+                        unoptimized
                         sizes="(max-width: 640px) 46vw, (max-width: 1024px) 24vw, 180px"
                         loading="lazy"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"

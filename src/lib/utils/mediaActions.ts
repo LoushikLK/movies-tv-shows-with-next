@@ -1,4 +1,24 @@
-import type { MediaType } from "types/tmdb";
+import type { MediaType, TmdbImageItem } from "types/tmdb";
+
+export function pickBestTitleLogo(
+  logos?: TmdbImageItem[]
+): TmdbImageItem | null {
+  if (!logos || logos.length === 0) return null;
+
+  const valid = logos.filter((logo) => Boolean(logo?.file_path));
+  if (valid.length === 0) return null;
+
+  // Prefer English logos first, then language-neutral, then any
+  const score = (logo: TmdbImageItem) => {
+    const langScore =
+      logo.iso_639_1 === "en" ? 200 : logo.iso_639_1 == null ? 100 : 0;
+    const pngBonus = logo.file_path.endsWith(".png") ? 20 : 0;
+    const ratingBonus = (logo.vote_average ?? 0) * 2;
+    return langScore + pngBonus + ratingBonus;
+  };
+
+  return [...valid].sort((a, b) => score(b) - score(a))[0] ?? null;
+}
 import {
   setLocalBookmark,
   toggleLocalBookmark,

@@ -1,5 +1,5 @@
 import Layouts from "layouts";
-import { ContentContainer, Hero } from "components/common";
+import { ContentContainer, FilterExplorer, Hero } from "components/common";
 import { CarouselSkeleton, HeroSkeleton } from "components/ui";
 import { useApiData } from "hooks";
 import type { TmdbPaginatedResponse } from "types/tmdb";
@@ -43,6 +43,7 @@ const NewPopular = () => {
       ) : (
         <>
           <Hero data={heroPage.data?.results} />
+          <FilterExplorer />
           {NEW_POPULAR_SECTIONS.map((section) => (
             <ContentContainer
               key={section.title}

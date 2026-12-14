@@ -85,6 +85,15 @@ export interface TmdbSeasonSummary {
   air_date?: string;
 }
 
+export interface TmdbImageItem {
+  file_path: string;
+  iso_639_1?: string | null;
+  aspect_ratio?: number;
+  width?: number;
+  height?: number;
+  vote_average?: number;
+}
+
 export interface TmdbMediaDetails extends TmdbMediaSummary {
   genres?: TmdbGenre[];
   tagline?: string;
@@ -97,6 +106,7 @@ export interface TmdbMediaDetails extends TmdbMediaSummary {
   homepage?: string;
   spoken_languages?: Array<{ english_name: string; iso_639_1: string }>;
   videos?: { results?: TmdbVideoItem[] };
+  images?: { logos?: TmdbImageItem[] };
   credits?: { cast?: TmdbCastMember[] };
   aggregate_credits?: { cast?: TmdbCastMember[] };
   similar?: { results?: TmdbMediaSummary[] };

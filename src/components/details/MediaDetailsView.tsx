@@ -13,6 +13,7 @@ import {
 import { useDetails } from "hooks";
 import {
   openStreamripDownload,
+  pickBestTitleLogo,
   toggleFavoriteItem,
 } from "lib/utils/mediaActions";
 import {
@@ -204,6 +205,7 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
     data.runtime ||
     (data.episode_run_time && data.episode_run_time[0]) ||
     null;
+  const titleLogo = pickBestTitleLogo(data.images?.logos);
 
   return (
     <article className="pb-6 sm:pb-12 overflow-x-clip">
@@ -216,7 +218,7 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
       )}
 
       {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-[#070b14]">
+      <section className="relative overflow-hidden bg-[#070b14] min-h-[58vh] sm:min-h-[70vh] lg:min-h-[50vw] flex items-end">
         {data.backdrop_path && (
           <Image
             src={`https://image.tmdb.org/t/p/w1280${data.backdrop_path}`}
@@ -225,12 +227,12 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
             priority
             unoptimized
             sizes="100vw"
-            className="object-cover object-center opacity-35"
+            className="object-cover object-top opacity-45"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)] via-[#070b14]/75 to-[#070b14]/45" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg-canvas)] via-[#070b14]/65 to-[#070b14]/30" />
 
-        <div className="relative z-10 my-container pt-24 pb-10 sm:pt-28 sm:pb-16">
+        <div className="relative z-10 w-full my-container pt-24 pb-10 sm:pt-28 sm:pb-16">
           <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
             {/* Poster */}
             <div className="relative w-44 sm:w-60 md:w-64 aspect-[2/3] shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[var(--bg-surface-elevated)] shadow-2xl mx-auto md:mx-0">
@@ -239,8 +241,9 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
                   src={`https://image.tmdb.org/t/p/w500${data.poster_path}`}
                   alt={title}
                   fill
+                  unoptimized
                   sizes="256px"
-                  className="object-cover"
+                  className="object-cover object-top"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-[var(--text-muted)]">
@@ -276,9 +279,24 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-                  {title}
-                </h1>
+                {titleLogo?.file_path ? (
+                  <div className="py-1">
+                    <h1 className="sr-only">{title}</h1>
+                    <Image
+                      src={`https://image.tmdb.org/t/p/w500${titleLogo.file_path}`}
+                      alt={title}
+                      width={titleLogo.width || 400}
+                      height={titleLogo.height || 130}
+                      unoptimized
+                      priority
+                      className="max-h-20 sm:max-h-24 lg:max-h-28 w-auto max-w-[250px] sm:max-w-[360px] lg:max-w-[420px] object-contain object-left drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
+                    />
+                  </div>
+                ) : (
+                  <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                    {title}
+                  </h1>
+                )}
                 {data.tagline && (
                   <p className="mt-1.5 text-sm sm:text-base italic text-teal-300/90">
                     &ldquo;{data.tagline}&rdquo;
@@ -396,6 +414,7 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
                             alt={provider.provider_name}
                             width={24}
                             height={24}
+                            unoptimized
                             className="rounded-md"
                           />
                         )}
@@ -439,6 +458,7 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
                       src={`https://image.tmdb.org/t/p/w300${member.profile_path}`}
                       alt={member.name}
                       fill
+                      unoptimized
                       sizes="168px"
                       loading="lazy"
                       className="object-cover"

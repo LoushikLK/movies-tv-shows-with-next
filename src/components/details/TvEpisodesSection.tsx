@@ -146,6 +146,7 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
                         src={`https://image.tmdb.org/t/p/w500${ep.still_path}`}
                         alt={ep.name || `Episode ${ep.episode_number}`}
                         fill
+                        unoptimized
                         sizes="(max-width: 640px) 100vw, 208px"
                         loading="lazy"
                         className="object-cover transition-transform duration-300 group-hover:scale-105"

@@ -16,6 +16,7 @@ import { useAppContext } from "context";
 import { Badge, Button, useToast } from "components/ui";
 import {
   openStreamripDownload,
+  pickBestTitleLogo,
   toggleFavoriteItem,
 } from "lib/utils/mediaActions";
 import {
@@ -24,7 +25,11 @@ import {
   setLocalBookmark,
 } from "lib/utils/localBookmarks";
 import VideoPlayer from "./VideoPlayer";
-import type { TmdbMediaSummary, YoutubeSearchResponse } from "types/tmdb";
+import type {
+  TmdbImageItem,
+  TmdbMediaSummary,
+  YoutubeSearchResponse,
+} from "types/tmdb";
 
 interface HeroProps {
   data?: TmdbMediaSummary[];
@@ -39,18 +44,59 @@ const Hero = ({ data = [] }: HeroProps) => {
   const [loadingTrailer, setLoadingTrailer] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [logosById, setLogosById] = useState<Record<number, TmdbImageItem | null>>({});
 
   const { user } = useAppContext();
   const { toast } = useToast();
   const router = useRouter();
 
+  const slideKey = slides.map((s) => s.id).join(",");
+
   useEffect(() => {
     if (slides.length <= 1 || playYoutube) return;
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 6500);
+    }, 10000);
     return () => clearInterval(interval);
   }, [slides.length, playYoutube]);
+
+  useEffect(() => {
+    if (slides.length === 0) return;
+    let active = true;
+
+    Promise.all(
+      slides.map(async (slide) => {
+        const slideIsTv = Boolean(
+          slide?.media_type === "tv" ||
+            slide?.first_air_date ||
+            (!slide?.title && slide?.name)
+        );
+        const type = slideIsTv ? "tv" : "movie";
+        try {
+          const response = await fetch(
+            `/api/tmdb/logo?type=${type}&id=${slide.id}`
+          );
+          if (!response.ok) return [slide.id, null] as const;
+          const json = (await response.json()) as { logos?: TmdbImageItem[] };
+          return [slide.id, pickBestTitleLogo(json?.logos)] as const;
+        } catch {
+          return [slide.id, null] as const;
+        }
+      })
+    ).then((entries) => {
+      if (!active) return;
+      const next: Record<number, TmdbImageItem | null> = {};
+      for (const [id, logo] of entries) {
+        next[id] = logo;
+      }
+      setLogosById(next);
+    });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slideKey]);
 
   const current = slides[activeIndex % (slides.length || 1)];
   const isTv = Boolean(
@@ -59,6 +105,7 @@ const Hero = ({ data = [] }: HeroProps) => {
       (!current?.title && current?.name)
   );
   const mediaType = isTv ? "tv" : "movie";
+  const titleLogo = current?.id ? logosById[current.id] ?? null : null;
 
   useEffect(() => {
     if (!current?.id) return;
@@ -252,13 +299,13 @@ const Hero = ({ data = [] }: HeroProps) => {
           priority
           unoptimized
           sizes="100vw"
-          className="object-cover object-center transition-opacity duration-700"
+          className="object-cover object-[center_20%] transition-opacity duration-700"
         />
         <div className="absolute inset-0 hero-scrim" />
       </div>
 
       {/* Content */}
-      <div className="relative z-10 my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-20 sm:pb-14 sm:pt-28">
+      <div className="relative z-10 my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-24 sm:pb-14 sm:pt-28">
         <div className="max-w-2xl flex flex-col gap-3 sm:gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent" className="uppercase">
@@ -276,9 +323,25 @@ const Hero = ({ data = [] }: HeroProps) => {
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
-            {title}
-          </h1>
+          {titleLogo?.file_path ? (
+            <div className="py-1">
+              <h1 className="sr-only">{title}</h1>
+              <Image
+                key={current.id}
+                src={`https://image.tmdb.org/t/p/w500${titleLogo.file_path}`}
+                alt={title}
+                width={titleLogo.width || 420}
+                height={titleLogo.height || 140}
+                unoptimized
+                priority
+                className="max-h-20 sm:max-h-28 lg:max-h-32 w-auto max-w-[260px] sm:max-w-[380px] lg:max-w-[440px] object-contain object-left drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
+              />
+            </div>
+          ) : (
+            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
+              {title}
+            </h1>
+          )}
 
           {current?.overview && (
             <p className="text-sm sm:text-base text-slate-200/90 leading-relaxed line-clamp-3">
