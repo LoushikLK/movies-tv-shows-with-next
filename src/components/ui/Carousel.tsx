@@ -5,6 +5,7 @@ export interface CarouselProps {
   title?: string;
   subtitle?: string;
   action?: React.ReactNode;
+  contentClassName?: string;
   children: React.ReactNode;
 }
 
@@ -12,6 +13,7 @@ export const Carousel: React.FC<CarouselProps> = ({
   title,
   subtitle,
   action,
+  contentClassName = "gap-4 py-1.5",
   children,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export const Carousel: React.FC<CarouselProps> = ({
 
           <div
             ref={scrollRef}
-            className="content-section-scroll gap-4 py-1.5"
+            className={`content-section-scroll ${contentClassName}`}
           >
             {children}
           </div>

@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/router";
 import {
   BookmarkAdd,
   BookmarkAdded,
@@ -9,6 +11,7 @@ import {
   Person,
   PlayArrow,
   Star,
+  Theaters,
 } from "@mui/icons-material";
 import { useDetails } from "hooks";
 import {
@@ -22,17 +25,16 @@ import {
   setLocalBookmark,
 } from "lib/utils/localBookmarks";
 import { useAppContext } from "context";
-import { VideoPlayer } from "components/common";
+import { EmbedPlayer, VideoPlayer } from "components/common";
 import TvEpisodesSection from "./TvEpisodesSection";
 import {
   Badge,
   Button,
   Carousel,
   DetailsSkeleton,
-  MediaCard,
   useToast,
 } from "components/ui";
-import type { MediaType, TmdbMediaDetails } from "types/tmdb";
+import type { MediaType, TmdbEpisode, TmdbMediaDetails } from "types/tmdb";
 
 interface MediaDetailsViewProps {
   mediaType: MediaType;
@@ -48,11 +50,16 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
   error,
 }) => {
   const [playYoutube, setPlayYoutube] = useState(false);
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [activeSeason, setActiveSeason] = useState(1);
+  const [activeEpisode, setActiveEpisode] = useState(1);
+  const [seasonEpisodes, setSeasonEpisodes] = useState<TmdbEpisode[]>([]);
   const [isFavorite, setIsFavorite] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
 
   const { user } = useAppContext();
   const { toast } = useToast();
+  const router = useRouter();
 
   const title =
     data?.title ||
@@ -62,6 +69,75 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
     "Untitled";
 
   const youtubeData = useDetails.useYoutubeData(data?.id ? title : null);
+
+  // Auto-open fullscreen player when navigated with ?watch=1 or #watch
+  useEffect(() => {
+    if (!router.isReady || !data?.id) return;
+    const watchParam = router.query.watch === "1";
+    const sParam = Number(router.query.s);
+    const eParam = Number(router.query.e);
+    const hasHash =
+      typeof window !== "undefined" && window.location.hash === "#watch";
+
+    if (watchParam || hasHash) {
+      const timer = window.setTimeout(() => {
+        if (mediaType === "tv") {
+          if (Number.isInteger(sParam) && sParam > 0) setActiveSeason(sParam);
+          if (Number.isInteger(eParam) && eParam > 0) setActiveEpisode(eParam);
+        }
+        setShowPlayer(true);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [
+    data?.id,
+    mediaType,
+    router.isReady,
+    router.query.e,
+    router.query.s,
+    router.query.watch,
+  ]);
+
+  const handleEpisodesLoaded = useCallback(
+    (_season: number, episodes: TmdbEpisode[]) => {
+      setSeasonEpisodes(episodes);
+    },
+    []
+  );
+
+  const handlePlayEpisode = useCallback((season: number, episode: number) => {
+    setActiveSeason(season);
+    setActiveEpisode(episode);
+    setShowPlayer(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const handleSeasonChange = useCallback((season: number) => {
+    setActiveSeason(season);
+    setActiveEpisode(1);
+    setSeasonEpisodes([]);
+  }, []);
+
+  const currentEpisodeIndex = seasonEpisodes.findIndex(
+    (ep) => ep.episode_number === activeEpisode
+  );
+  const currentEpisodeInfo =
+    currentEpisodeIndex >= 0 ? seasonEpisodes[currentEpisodeIndex] : undefined;
+  const hasPrevEpisode = currentEpisodeIndex > 0;
+  const hasNextEpisode =
+    currentEpisodeIndex >= 0 && currentEpisodeIndex < seasonEpisodes.length - 1;
+
+  const handlePrevEpisode = useCallback(() => {
+    if (!hasPrevEpisode) return;
+    const prev = seasonEpisodes[currentEpisodeIndex - 1];
+    if (prev) setActiveEpisode(prev.episode_number);
+  }, [currentEpisodeIndex, hasPrevEpisode, seasonEpisodes]);
+
+  const handleNextEpisode = useCallback(() => {
+    if (!hasNextEpisode) return;
+    const next = seasonEpisodes[currentEpisodeIndex + 1];
+    if (next) setActiveEpisode(next.episode_number);
+  }, [currentEpisodeIndex, hasNextEpisode, seasonEpisodes]);
 
   useEffect(() => {
     if (!data?.id) return;
@@ -196,7 +272,6 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
       arr.findIndex((other) => other.provider_id === p.provider_id) === idx
   );
 
-  const similarItems = data.similar?.results ?? [];
   const recommendedItems = data.recommendations?.results ?? [];
 
   const dateStr = data.release_date || data.first_air_date;
@@ -217,8 +292,26 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
         />
       )}
 
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden bg-[#070b14] min-h-[58vh] sm:min-h-[70vh] lg:min-h-[50vw] flex items-end">
+      {/* Hero Banner OR Inline Theater Player */}
+      {showPlayer ? (
+        <section id="watch" aria-label={`Watching ${title}`}>
+          <EmbedPlayer
+            bannerMode
+            mediaType={mediaType}
+            tmdbId={data.id}
+            title={title}
+            season={activeSeason}
+            episode={activeEpisode}
+            episodeTitle={currentEpisodeInfo?.name}
+            hasPrevEpisode={hasPrevEpisode}
+            hasNextEpisode={hasNextEpisode}
+            onPrevEpisode={mediaType === "tv" ? handlePrevEpisode : undefined}
+            onNextEpisode={mediaType === "tv" ? handleNextEpisode : undefined}
+            onClose={() => setShowPlayer(false)}
+          />
+        </section>
+      ) : (
+        <section className="relative overflow-hidden bg-[#070b14] min-h-[58vh] sm:min-h-[70vh] lg:min-h-[50vw] flex items-end">
         {data.backdrop_path && (
           <Image
             src={`https://image.tmdb.org/t/p/w1280${data.backdrop_path}`}
@@ -321,14 +414,26 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
               )}
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  leftIcon={<PlayArrow />}
+                  onClick={() => setShowPlayer(true)}
+                >
+                  {mediaType === "tv"
+                    ? `Watch S${activeSeason} E${activeEpisode}`
+                    : "Watch Now"}
+                </Button>
+
                 {trailerKey && (
                   <Button
-                    variant="primary"
+                    variant="ghost"
                     size="lg"
-                    leftIcon={<PlayArrow />}
+                    leftIcon={<Theaters />}
                     onClick={() => setPlayYoutube(true)}
+                    className="border border-white/25 bg-white/10 text-white hover:bg-white/20"
                   >
-                    Watch Trailer
+                    Trailer
                   </Button>
                 )}
 
@@ -430,6 +535,7 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Episodes (TV Shows) */}
       {mediaType === "tv" && (
@@ -438,6 +544,12 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
           showTitle={title}
           seasons={data.seasons}
           numberOfSeasons={data.number_of_seasons}
+          selectedSeason={activeSeason}
+          activeEpisode={activeEpisode}
+          isPlaying={showPlayer}
+          onSeasonChange={handleSeasonChange}
+          onPlayEpisode={handlePlayEpisode}
+          onEpisodesLoaded={handleEpisodesLoaded}
         />
       )}
 
@@ -485,25 +597,94 @@ const MediaDetailsView: React.FC<MediaDetailsViewProps> = ({
         </Carousel>
       )}
 
-      {/* Recommendations */}
+      {/* Recommendations (Vertical Poster Grid) */}
       {recommendedItems.length > 0 && (
-        <Carousel title="Recommended for You">
-          {recommendedItems.map((item) => (
-            <MediaCard key={item.id} item={item} />
-          ))}
-        </Carousel>
-      )}
+        <section className="py-8">
+          <div className="my-container">
+            <h2 className="mb-5 text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              Recommended for You
+            </h2>
 
-      {/* Similar */}
-      {similarItems.length > 0 && (
-        <Carousel title="More Like This">
-          {similarItems.map((item) => (
-            <MediaCard
-              key={item.id}
-              item={{ ...item, media_type: mediaType }}
-            />
-          ))}
-        </Carousel>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
+              {recommendedItems.map((item) => {
+                const isRecTv = Boolean(
+                  item.media_type === "tv" ||
+                    item.first_air_date ||
+                    (!item.title && item.name)
+                );
+                const recHref = isRecTv
+                  ? `/details/tv/${item.id}`
+                  : `/details/movie/${item.id}`;
+                const recTitle =
+                  item.title ||
+                  item.name ||
+                  item.original_title ||
+                  item.original_name ||
+                  "Untitled";
+                const recDate = item.release_date || item.first_air_date;
+                const recYear = recDate ? new Date(recDate).getFullYear() : null;
+                const recRating =
+                  typeof item.vote_average === "number" &&
+                  item.vote_average > 0
+                    ? item.vote_average.toFixed(1)
+                    : null;
+                const recImage = item.poster_path || item.backdrop_path;
+                const recImageUrl = recImage
+                  ? `https://image.tmdb.org/t/p/${item.poster_path ? "w500" : "w780"}${recImage}`
+                  : null;
+
+                return (
+                  <Link
+                    key={`${isRecTv ? "tv" : "movie"}-${item.id}`}
+                    href={recHref}
+                    className="group flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded-xl"
+                  >
+                    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] shadow-md transition-all duration-300 group-hover:-translate-y-1 group-hover:border-teal-500/50 group-hover:shadow-xl">
+                      {recImageUrl ? (
+                        <Image
+                          src={recImageUrl}
+                          alt={recTitle}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 16vw"
+                          loading="lazy"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[var(--text-muted)]">
+                          <MovieCreation fontSize="large" />
+                        </div>
+                      )}
+
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/20 text-white backdrop-blur-md shadow-lg">
+                          <PlayArrow />
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex flex-col gap-0.5 px-0.5">
+                      <h3 className="truncate text-xs sm:text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                        {recTitle}
+                      </h3>
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                        {recRating && (
+                          <span className="inline-flex items-center gap-0.5 font-medium text-[var(--text-secondary)]">
+                            <Star sx={{ fontSize: 12 }} className="text-amber-400" />
+                            {recRating}
+                          </span>
+                        )}
+                        {recYear && !Number.isNaN(recYear) && (
+                          <span>{recYear}</span>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
     </article>
   );

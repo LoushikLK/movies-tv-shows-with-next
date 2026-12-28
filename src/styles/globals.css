@@ -146,6 +146,20 @@
   box-shadow: var(--shadow-card);
 }
 
+/* Outlined rank number for Top 10 carousel */
+.top-ten-rank {
+  color: var(--bg-canvas);
+  -webkit-text-stroke: 2px rgba(15, 23, 42, 0.32);
+  paint-order: stroke fill;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .top-ten-rank {
+  color: #070b14;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.34);
+}
+
 /* Shimmer animation for skeleton loaders */
 @keyframes shimmer {
   0% {

@@ -1,15 +1,26 @@
 import React from "react";
 import { useApiData, useDetails } from "hooks";
-import { Carousel, CarouselSkeleton, MediaCard } from "components/ui";
+import {
+  Carousel,
+  CarouselSkeleton,
+  MediaCard,
+  TopTenCard,
+} from "components/ui";
 import type { TmdbMediaSummary, TmdbPaginatedResponse } from "types/tmdb";
 
 type Props = {
   path: string;
   title: string;
   subtitle?: string;
+  variant?: "default" | "top10";
 };
 
-const ContentContainer = ({ path, title, subtitle }: Props) => {
+const ContentContainer = ({
+  path,
+  title,
+  subtitle,
+  variant = "default",
+}: Props) => {
   const apiData = useApiData<TmdbPaginatedResponse<TmdbMediaSummary>>(path);
   const tvGenre = useDetails.useGenres("tv");
   const movieGenre = useDetails.useGenres("movie");
@@ -40,6 +51,24 @@ const ContentContainer = ({ path, title, subtitle }: Props) => {
     return null;
   }
 
+  if (variant === "top10") {
+    return (
+      <Carousel
+        title={title}
+        subtitle={subtitle}
+        contentClassName="gap-5 sm:gap-8 py-3 pl-1"
+      >
+        {results.slice(0, 10).map((item, idx) => (
+          <TopTenCard
+            key={`${item.media_type ?? "m"}-${item.id}`}
+            item={item}
+            rank={idx + 1}
+          />
+        ))}
+      </Carousel>
+    );
+  }
+
   return (
     <Carousel title={title} subtitle={subtitle}>
       {results.map((item) => {
@@ -52,7 +81,13 @@ const ContentContainer = ({ path, title, subtitle }: Props) => {
           ? tvGenre?.data?.genres ?? []
           : movieGenre?.data?.genres ?? [];
 
-        return <MediaCard key={item.id} item={item} genres={genres} />;
+        return (
+          <MediaCard
+            key={`${isTv ? "tv" : "movie"}-${item.id}`}
+            item={item}
+            genres={genres}
+          />
+        );
       })}
     </Carousel>
   );

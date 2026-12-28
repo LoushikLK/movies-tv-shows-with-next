@@ -14,8 +14,8 @@ const DmcaPage = () => {
               Disclaimer &amp; DMCA Notice
             </h1>
             <p className="mt-2 text-sm text-[var(--text-muted)]">
-              Information regarding content indexing, external redirects, and
-              copyright compliance.
+              Information regarding content indexing, third-party embedded
+              players, external links, and copyright compliance.
             </p>
           </div>
 
@@ -25,11 +25,29 @@ const DmcaPage = () => {
                 No Hosting or Distribution
               </h2>
               <p className="mt-1.5">
-                MovieHub does not host, upload, store, stream, or distribute any
-                movies, TV shows, video files, or other copyrighted media on its
-                own servers. All movie and series metadata, posters, ratings,
-                and descriptions are retrieved from The Movie Database (TMDB)
-                API, and trailers are embedded via YouTube.
+                MovieHub does not host, upload, store, transcode, or distribute
+                any movies, TV shows, video files, or other copyrighted media on
+                its own servers. All metadata, posters, backdrops, ratings, and
+                descriptions are retrieved from The Movie Database (TMDB) API,
+                and trailers are embedded via YouTube.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-white/5 p-4 sm:p-5">
+              <h2 className="text-base font-bold text-[var(--text-primary)]">
+                Third-Party Embedded Players
+              </h2>
+              <p className="mt-1.5">
+                When you choose to watch a title, MovieHub loads an embedded
+                video player directly from independent third-party providers
+                (such as VidRift, VidLink, VidFast, VidSrc, AutoEmbed,
+                SuperEmbed, and 2Embed) using standard HTML{" "}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs">
+                  &lt;iframe&gt;
+                </code>{" "}
+                elements. MovieHub does not own, operate, moderate, or store any
+                streams served by these third-party embeds, and assumes no
+                responsibility for their availability, ads, or content.
               </p>
             </div>
 
@@ -38,11 +56,11 @@ const DmcaPage = () => {
                 External Links &amp; Redirects Only
               </h2>
               <p className="mt-1.5">
-                Any external download or watch links provided on this site
+                Any external download or watch links provided on details pages
                 merely redirect users to content that is already publicly
                 available on independent third-party websites. MovieHub has no
-                control over, and assumes no responsibility for, the content,
-                availability, or practices of any external third-party site.
+                control over the content, legality, or practices of any external
+                site.
               </p>
             </div>
 
@@ -51,12 +69,12 @@ const DmcaPage = () => {
                 DMCA Compliance
               </h2>
               <p className="mt-1.5">
-                Because MovieHub does not host or store any media files,
-                copyright removal requests for hosted files should be directed
-                to the respective third-party hosting provider where the
-                content resides. If you believe an external link or metadata
-                reference on MovieHub should be reviewed or removed, please
-                reach out with the specific page URL and details.
+                Because MovieHub does not host or store any media files, all
+                copyright takedown or DMCA removal requests for hosted videos
+                should be submitted directly to the respective third-party
+                streaming or hosting provider serving the file. MovieHub
+                respects intellectual property rights and does not claim
+                ownership of any third-party trademarks, logos, or artwork.
               </p>
             </div>
           </div>

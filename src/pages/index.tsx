@@ -6,60 +6,55 @@ import type { TmdbPaginatedResponse } from "types/tmdb";
 
 const HOME_GENRE_SECTIONS = [
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=28&page=1",
-    title: "Action Movies",
-    subtitle: "High-octane blockbusters and adrenaline hits",
+    path: "/api/tmdb/discover?category=discover&genre=28&page=1",
+    title: "Action & Adventure",
+    subtitle: "High-octane movies and action-packed series",
   },
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=878&page=1",
-    title: "Sci-Fi & Futuristic",
-    subtitle: "Mind-bending worlds beyond imagination",
+    path: "/api/tmdb/discover?category=discover&genre=878&page=1",
+    title: "Sci-Fi & Fantasy",
+    subtitle: "Mind-bending films and epic genre television",
   },
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=35&page=1",
+    path: "/api/tmdb/discover?category=discover&genre=35&page=1",
     title: "Comedy",
-    subtitle: "Feel-good laughs and crowd-pleasers",
+    subtitle: "Feel-good laughs across movies and shows",
   },
   {
-    path: "/api/tmdb/discover?type=tv&category=discover&genre=80&page=1",
-    title: "Crime & Mystery Series",
-    subtitle: "Gripping detective stories and suspense TV",
+    path: "/api/tmdb/discover?category=discover&genre=80&page=1",
+    title: "Crime & Mystery",
+    subtitle: "Gripping detective stories and suspense",
   },
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=27&page=1",
-    title: "Horror",
-    subtitle: "Chills, thrills, and late-night scares",
-  },
-  {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=53&page=1",
-    title: "Thrillers",
+    path: "/api/tmdb/discover?category=discover&genre=53&page=1",
+    title: "Thrillers & Suspense",
     subtitle: "Edge-of-your-seat tension and twists",
   },
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=16&page=1",
+    path: "/api/tmdb/discover?category=discover&genre=16&page=1",
     title: "Animation",
-    subtitle: "Animated favorites for every mood",
+    subtitle: "Animated movies and series for every mood",
   },
   {
-    path: "/api/tmdb/discover?type=tv&category=discover&genre=10765&page=1",
-    title: "Sci-Fi & Fantasy Series",
-    subtitle: "Epic binge-worthy genre television",
-  },
-  {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=18&page=1",
+    path: "/api/tmdb/discover?category=discover&genre=18&page=1",
     title: "Drama",
     subtitle: "Acclaimed performances and compelling stories",
   },
   {
-    path: "/api/tmdb/discover?type=movie&category=discover&genre=10749&page=1",
-    title: "Romance",
-    subtitle: "Heartfelt stories and timeless classics",
+    path: "/api/tmdb/discover?category=discover&genre=10751&page=1",
+    title: "Family",
+    subtitle: "Movies and shows everyone can enjoy together",
+  },
+  {
+    path: "/api/tmdb/discover?category=discover&genre=99&page=1",
+    title: "Documentaries",
+    subtitle: "Real stories, history, and deep dives",
   },
 ];
 
 const Home = () => {
   const heroPage = useApiData<TmdbPaginatedResponse>(
-    "/api/tmdb/discover?type=movie&category=now_playing&page=1"
+    "/api/tmdb/trending?mediaType=all&timeWindow=day&page=1"
   );
 
   return (
@@ -76,16 +71,14 @@ const Home = () => {
 
           <ContentContainer
             path="/api/tmdb/trending?mediaType=all&timeWindow=day&page=1"
-            title="Trending Today"
-            subtitle="What everyone is watching right now"
+            title="Top 10 on MovieHub today"
+            variant="top10"
           />
+
           <ContentContainer
-            path="/api/tmdb/discover?type=movie&category=popular&page=1"
-            title="Popular Movies"
-          />
-          <ContentContainer
-            path="/api/tmdb/discover?type=tv&category=popular&page=1"
-            title="Popular TV Shows"
+            path="/api/tmdb/discover?category=popular&page=1"
+            title="Popular Now"
+            subtitle="Most-watched movies and TV shows"
           />
 
           {HOME_GENRE_SECTIONS.map((section) => (

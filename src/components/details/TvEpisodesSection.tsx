@@ -1,16 +1,26 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { Download, MovieCreation } from "@mui/icons-material";
+import { Download, MovieCreation, PlayArrow } from "@mui/icons-material";
 import { useApiData } from "hooks";
 import { Skeleton, useToast } from "components/ui";
 import { openStreamripDownload } from "lib/utils/mediaActions";
-import type { TmdbSeasonDetails, TmdbSeasonSummary } from "types/tmdb";
+import type {
+  TmdbEpisode,
+  TmdbSeasonDetails,
+  TmdbSeasonSummary,
+} from "types/tmdb";
 
 interface TvEpisodesSectionProps {
   tmdbId: number;
   showTitle: string;
   seasons?: TmdbSeasonSummary[];
   numberOfSeasons?: number;
+  selectedSeason?: number;
+  activeEpisode?: number;
+  isPlaying?: boolean;
+  onSeasonChange?: (season: number) => void;
+  onPlayEpisode?: (season: number, episode: number, episodeTitle?: string) => void;
+  onEpisodesLoaded?: (season: number, episodes: TmdbEpisode[]) => void;
 }
 
 const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
@@ -18,6 +28,12 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
   showTitle,
   seasons = [],
   numberOfSeasons = 1,
+  selectedSeason: controlledSeason,
+  activeEpisode: controlledEpisode,
+  isPlaying = false,
+  onSeasonChange,
+  onPlayEpisode,
+  onEpisodesLoaded,
 }) => {
   const { toast } = useToast();
 
@@ -32,16 +48,36 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
           episode_count: 0,
         }));
 
-  const [selectedSeason, setSelectedSeason] = useState<number>(
+  const [internalSeason, setInternalSeason] = useState<number>(
     seasonOptions[0]?.season_number ?? 1
   );
-  const [activeEpisode, setActiveEpisode] = useState<number>(1);
+  const [internalEpisode, setInternalEpisode] = useState<number>(1);
+
+  const selectedSeason = controlledSeason ?? internalSeason;
+  const activeEpisode = controlledEpisode ?? internalEpisode;
 
   const { data, loading, error } = useApiData<TmdbSeasonDetails>(
     tmdbId ? `/api/tmdb/tv/${tmdbId}/season/${selectedSeason}` : null
   );
 
-  const episodes = data?.episodes ?? [];
+  const episodes = useMemo(() => data?.episodes ?? [], [data?.episodes]);
+
+  useEffect(() => {
+    if (!loading && episodes.length > 0) {
+      onEpisodesLoaded?.(selectedSeason, episodes);
+    }
+  }, [episodes, loading, onEpisodesLoaded, selectedSeason]);
+
+  const handleEpisodeSelect = (episodeNumber: number, episodeTitle?: string) => {
+    setInternalEpisode(episodeNumber);
+    onPlayEpisode?.(selectedSeason, episodeNumber, episodeTitle);
+  };
+
+  const handleSeasonSelect = (seasonNumber: number) => {
+    setInternalSeason(seasonNumber);
+    setInternalEpisode(1);
+    onSeasonChange?.(seasonNumber);
+  };
 
   const handleEpisodeDownload = (
     e: React.MouseEvent,
@@ -85,10 +121,7 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
           <select
             aria-label="Select season"
             value={selectedSeason}
-            onChange={(e) => {
-              setSelectedSeason(Number(e.target.value));
-              setActiveEpisode(1);
-            }}
+            onChange={(e) => handleSeasonSelect(Number(e.target.value))}
             className="min-h-[44px] rounded-full liquid-glass-input px-4 py-2 text-base sm:text-sm font-medium text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-teal-400/50 cursor-pointer"
           >
             {seasonOptions.map((season) => (
@@ -132,7 +165,7 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
               return (
                 <div
                   key={ep.id || ep.episode_number}
-                  onClick={() => setActiveEpisode(ep.episode_number)}
+                  onClick={() => handleEpisodeSelect(ep.episode_number, ep.name)}
                   className={`group flex flex-col sm:flex-row items-start sm:items-center gap-3.5 sm:gap-4 p-3.5 sm:p-5 transition-colors cursor-pointer ${
                     isHighlighted
                       ? "bg-[var(--bg-surface-elevated)]/80"
@@ -157,9 +190,22 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
                       </div>
                     )}
 
+                    {/* Play hover overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white shadow-lg">
+                        <PlayArrow />
+                      </span>
+                    </div>
+
                     {isHighlighted && (
-                      <span className="absolute top-2 left-2 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-slate-900 shadow-sm">
-                        Up next
+                      <span
+                        className={`absolute top-2 left-2 rounded-md px-2 py-0.5 text-[11px] font-bold shadow-sm ${
+                          isPlaying
+                            ? "bg-[var(--accent-primary)] text-white"
+                            : "bg-white text-slate-900"
+                        }`}
+                      >
+                        {isPlaying ? "Playing" : "Up next"}
                       </span>
                     )}
                   </div>
@@ -180,18 +226,37 @@ const TvEpisodesSection: React.FC<TvEpisodesSectionProps> = ({
                     )}
                   </div>
 
-                  {/* Right Download Icon Button */}
-                  <button
-                    type="button"
-                    onClick={(e) =>
-                      handleEpisodeDownload(e, ep.episode_number, ep.name)
-                    }
-                    aria-label={`Download Season ${selectedSeason} Episode ${ep.episode_number}`}
-                    title={`Download S${selectedSeason} E${ep.episode_number}`}
-                    className="self-end sm:self-center shrink-0 inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full liquid-glass-control text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--accent-primary)] transition-all cursor-pointer"
-                  >
-                    <Download fontSize="small" />
-                  </button>
+                  {/* Right Action Buttons */}
+                  <div className="self-end sm:self-center shrink-0 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEpisodeSelect(ep.episode_number, ep.name);
+                      }}
+                      aria-label={`Play Season ${selectedSeason} Episode ${ep.episode_number}`}
+                      title={`Play S${selectedSeason} E${ep.episode_number}`}
+                      className={`inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-all cursor-pointer ${
+                        isHighlighted && isPlaying
+                          ? "bg-[var(--accent-primary)] text-white shadow-md shadow-teal-500/25"
+                          : "liquid-glass-control text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--accent-primary)]"
+                      }`}
+                    >
+                      <PlayArrow fontSize="small" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) =>
+                        handleEpisodeDownload(e, ep.episode_number, ep.name)
+                      }
+                      aria-label={`Download Season ${selectedSeason} Episode ${ep.episode_number}`}
+                      title={`Download S${selectedSeason} E${ep.episode_number}`}
+                      className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full liquid-glass-control text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--accent-primary)] transition-all cursor-pointer"
+                    >
+                      <Download fontSize="small" />
+                    </button>
+                  </div>
                 </div>
               );
             })

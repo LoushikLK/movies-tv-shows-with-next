@@ -130,16 +130,13 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
             href="/"
             className="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] shrink-0 pl-1"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--accent-primary)] text-white text-sm font-black shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_4px_12px_rgba(20,184,166,0.35)]">
-              M
-            </span>
             <span>
               Movie<span className="text-[var(--accent-primary)]">Hub</span>
             </span>
           </Link>
 
           <nav
-            className="hidden lg:flex items-center gap-1 rounded-full border border-[var(--liquid-glass-rim)] bg-white/5 dark:bg-white/[0.04] p-1"
+            className="hidden lg:flex items-center gap-1"
             aria-label="Main"
           >
             {NAV_LINKS.map((link) => {
@@ -148,11 +145,10 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
-                    isActive
-                      ? "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)]"
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${isActive
+                      ? "bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]"
                       : "text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]"
-                  }`}
+                    }`}
                 >
                   {link.text}
                 </Link>
@@ -161,7 +157,7 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
           </nav>
         </div>
 
-        {/* Right: Install App, Search Pill, Theme Toggle Pill, Profile Pill */}
+        {/* Right: Install App, Search (desktop only — mobile uses bottom nav), Theme Toggle, Profile */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {(canInstallNative || isIosSafari) && (
             <button
@@ -169,7 +165,7 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
               onClick={handleInstallClick}
               aria-label="Install MovieHub app"
               title="Install MovieHub App"
-              className="inline-flex h-10 sm:h-9 items-center gap-1.5 rounded-full liquid-glass-control border-[var(--accent-primary)]/40 px-3 text-xs font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)] transition-all cursor-pointer"
+              className="inline-flex h-10 sm:h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)] transition-all cursor-pointer"
             >
               <InstallMobile sx={{ fontSize: 16 }} />
               <span className="hidden sm:inline">Install App</span>
@@ -180,11 +176,11 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
             type="button"
             onClick={onOpenSearch}
             aria-label="Open search"
-            className="inline-flex h-10 sm:h-9 items-center gap-2 rounded-full liquid-glass-control px-3 sm:px-3.5 text-sm text-[var(--text-muted)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--text-primary)] transition-all cursor-pointer"
+            className="hidden lg:inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm text-[var(--text-muted)] hover:bg-white/10 hover:text-[var(--text-primary)] transition-all cursor-pointer"
           >
             <Search fontSize="small" className="text-[var(--accent-primary)]" />
-            <span className="hidden sm:inline">Search...</span>
-            <kbd className="hidden lg:inline-flex items-center rounded-full border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+            <span>Search...</span>
+            <kbd className="inline-flex items-center rounded border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
               ⌘K
             </kbd>
           </button>
@@ -195,7 +191,7 @@ const Header = ({ setDarkTheme, darkTheme, onOpenSearch }: HeaderProps) => {
             aria-label={
               darkTheme ? "Switch to light mode" : "Switch to dark mode"
             }
-            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full liquid-glass-control text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/60 hover:text-[var(--accent-primary)] transition-all cursor-pointer"
+            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--accent-primary)] transition-all cursor-pointer"
           >
             {darkTheme ? (
               <WbSunny fontSize="small" className="text-amber-400" />

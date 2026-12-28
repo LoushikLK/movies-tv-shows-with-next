@@ -27,8 +27,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 };
 
 export const HeroSkeleton: React.FC = () => (
-  <div className="relative w-full min-h-[68vh] sm:min-h-[82vh] overflow-hidden bg-[var(--bg-surface)]">
-    <div className="my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-24 sm:pb-16 sm:pt-28 gap-5">
+  <div className="relative w-full min-h-[68vh] sm:min-h-[92vh] overflow-hidden bg-[var(--bg-surface)]">
+    <div className="my-container flex min-h-[68vh] sm:min-h-[92vh] flex-col justify-end pb-10 pt-24 sm:pb-16 sm:pt-28 gap-5">
       <div className="flex gap-2">
         <Skeleton className="h-6 w-20" rounded="full" />
         <Skeleton className="h-6 w-16" rounded="full" />

@@ -1,35 +1,24 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import {
   BookmarkAdd,
   BookmarkAdded,
   ChevronLeft,
   ChevronRight,
-  Download,
   InfoOutlined,
   PlayArrow,
   Star,
 } from "@mui/icons-material";
 import { useAppContext } from "context";
-import { Badge, Button, useToast } from "components/ui";
-import {
-  openStreamripDownload,
-  pickBestTitleLogo,
-  toggleFavoriteItem,
-} from "lib/utils/mediaActions";
+import { Badge, useToast } from "components/ui";
+import { pickBestTitleLogo, toggleFavoriteItem } from "lib/utils/mediaActions";
 import {
   BOOKMARKS_UPDATED_EVENT,
   isLocallyBookmarked,
   setLocalBookmark,
 } from "lib/utils/localBookmarks";
-import VideoPlayer from "./VideoPlayer";
-import type {
-  TmdbImageItem,
-  TmdbMediaSummary,
-  YoutubeSearchResponse,
-} from "types/tmdb";
+import type { TmdbImageItem, TmdbMediaSummary } from "types/tmdb";
 
 interface HeroProps {
   data?: TmdbMediaSummary[];
@@ -38,27 +27,22 @@ interface HeroProps {
 const Hero = ({ data = [] }: HeroProps) => {
   const slides = data.filter((item) => Boolean(item?.backdrop_path)).slice(0, 6);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [youtubeVideoId, setYoutubeVideoId] = useState("");
-  const [playYoutube, setPlayYoutube] = useState(false);
-  const [videoTitle, setVideoTitle] = useState("");
-  const [loadingTrailer, setLoadingTrailer] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
   const [logosById, setLogosById] = useState<Record<number, TmdbImageItem | null>>({});
 
   const { user } = useAppContext();
   const { toast } = useToast();
-  const router = useRouter();
 
   const slideKey = slides.map((s) => s.id).join(",");
 
   useEffect(() => {
-    if (slides.length <= 1 || playYoutube) return;
+    if (slides.length <= 1) return;
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 10000);
     return () => clearInterval(interval);
-  }, [slides.length, playYoutube]);
+  }, [slides.length]);
 
   useEffect(() => {
     if (slides.length === 0) return;
@@ -68,8 +52,8 @@ const Hero = ({ data = [] }: HeroProps) => {
       slides.map(async (slide) => {
         const slideIsTv = Boolean(
           slide?.media_type === "tv" ||
-            slide?.first_air_date ||
-            (!slide?.title && slide?.name)
+          slide?.first_air_date ||
+          (!slide?.title && slide?.name)
         );
         const type = slideIsTv ? "tv" : "movie";
         try {
@@ -101,8 +85,8 @@ const Hero = ({ data = [] }: HeroProps) => {
   const current = slides[activeIndex % (slides.length || 1)];
   const isTv = Boolean(
     current?.media_type === "tv" ||
-      current?.first_air_date ||
-      (!current?.title && current?.name)
+    current?.first_air_date ||
+    (!current?.title && current?.name)
   );
   const mediaType = isTv ? "tv" : "movie";
   const titleLogo = current?.id ? logosById[current.id] ?? null : null;
@@ -173,38 +157,6 @@ const Hero = ({ data = [] }: HeroProps) => {
     ? `/details/tv/${current.id}`
     : `/details/movie/${current.id}`;
 
-  const handleWatchTrailer = async (item: TmdbMediaSummary) => {
-    const query =
-      item?.title ||
-      item?.original_title ||
-      item?.name ||
-      item?.original_name ||
-      "";
-    if (!query) return;
-
-    setVideoTitle(query);
-    setYoutubeVideoId("");
-    setPlayYoutube(true);
-    setLoadingTrailer(true);
-
-    try {
-      const response = await fetch(
-        `/api/youtube/trailer?q=${encodeURIComponent(query)}`
-      );
-      if (response.ok) {
-        const json = (await response.json()) as YoutubeSearchResponse;
-        const videoId = json?.items?.[0]?.id?.videoId;
-        if (videoId) {
-          setYoutubeVideoId(videoId);
-        }
-      }
-    } catch {
-      // Handled gracefully in modal
-    } finally {
-      setLoadingTrailer(false);
-    }
-  };
-
   const handleHeroBookmark = async () => {
     setBookmarkBusy(true);
     try {
@@ -242,53 +194,8 @@ const Hero = ({ data = [] }: HeroProps) => {
     }
   };
 
-  const handleHeroDownload = () => {
-    if (mediaType === "tv") {
-      toast({
-        variant: "info",
-        title: "Select an episode",
-        description: `Choose a season & episode for ${title}`,
-      });
-      void router.push(`/details/tv/${current.id}#episodes`);
-      return;
-    }
-
-    const { ok } = openStreamripDownload({
-      mediaType: "movie",
-      tmdbId: current.id,
-    });
-
-    if (ok) {
-      toast({
-        variant: "info",
-        title: "Opening download page",
-        description: title,
-      });
-    } else {
-      toast({
-        variant: "error",
-        title: "Download unavailable",
-        description: "Missing valid TMDB ID for this title.",
-      });
-    }
-  };
-
   return (
-    <section className="relative w-full min-h-[68vh] sm:min-h-[82vh] overflow-hidden bg-[#070b14]">
-      {playYoutube && (
-        <VideoPlayer
-          close={() => setPlayYoutube(false)}
-          title={videoTitle}
-          url={
-            youtubeVideoId
-              ? `https://www.youtube.com/embed/${youtubeVideoId}?autoplay=1&mute=0`
-              : loadingTrailer
-                ? "about:blank"
-                : ""
-          }
-        />
-      )}
-
+    <section className="relative w-full min-h-[78vh] sm:min-h-[92vh] overflow-hidden bg-[#070b14]">
       {/* Backdrop Image */}
       <div className="absolute inset-0">
         <Image
@@ -296,7 +203,7 @@ const Hero = ({ data = [] }: HeroProps) => {
           src={`https://image.tmdb.org/t/p/w1280${current.backdrop_path}`}
           alt={title}
           fill
-          priority
+          preload
           unoptimized
           sizes="100vw"
           className="object-cover object-[center_20%] transition-opacity duration-700"
@@ -305,7 +212,7 @@ const Hero = ({ data = [] }: HeroProps) => {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 my-container flex min-h-[68vh] sm:min-h-[82vh] flex-col justify-end pb-10 pt-24 sm:pb-14 sm:pt-28">
+      <div className="relative z-10 my-container flex min-h-[78vh] sm:min-h-[92vh] flex-col justify-end pb-10 pt-24 sm:pb-14 sm:pt-28">
         <div className="max-w-2xl flex flex-col gap-3 sm:gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="accent" className="uppercase">
@@ -333,7 +240,7 @@ const Hero = ({ data = [] }: HeroProps) => {
                 width={titleLogo.width || 420}
                 height={titleLogo.height || 140}
                 unoptimized
-                priority
+                preload
                 className="max-h-20 sm:max-h-28 lg:max-h-32 w-auto max-w-[260px] sm:max-w-[380px] lg:max-w-[440px] object-contain object-left drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]"
               />
             </div>
@@ -350,19 +257,17 @@ const Hero = ({ data = [] }: HeroProps) => {
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <Button
-              variant="primary"
-              size="lg"
-              leftIcon={<PlayArrow />}
-              onClick={() => handleWatchTrailer(current)}
-              className="min-h-[44px] h-11 sm:h-12 px-4 sm:px-6 text-sm sm:text-base"
+            <Link
+              href={`${detailsHref}?watch=1`}
+              className="inline-flex min-h-[46px] h-11 sm:h-12 items-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 sm:px-7 text-sm sm:text-base font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:scale-[1.02] hover:bg-[var(--accent-primary-hover)]"
             >
-              Watch Trailer
-            </Button>
+              <PlayArrow fontSize="small" />
+              Watch Now
+            </Link>
 
             <Link
               href={detailsHref}
-              className="inline-flex min-h-[44px] h-11 sm:h-12 items-center gap-2 rounded-full border border-white/25 bg-white/12 px-4 sm:px-5 text-sm sm:text-base font-semibold text-white backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28)] transition-all hover:bg-white/22"
+              className="inline-flex min-h-[46px] h-11 sm:h-12 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 sm:px-6 text-sm sm:text-base font-semibold text-white backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] transition-all hover:bg-white/20"
             >
               <InfoOutlined fontSize="small" />
               More Info
@@ -378,23 +283,12 @@ const Hero = ({ data = [] }: HeroProps) => {
               title={
                 isBookmarked ? "Remove from Favorites" : "Add to Favorites"
               }
-              className={`inline-flex min-h-[44px] min-w-[44px] h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28)] transition-all cursor-pointer ${
-                isBookmarked
-                  ? "border-teal-400/60 bg-teal-500/80 text-white"
-                  : "border-white/25 bg-white/12 text-white hover:bg-white/22"
-              }`}
+              className={`inline-flex min-h-[46px] min-w-[46px] h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] transition-all cursor-pointer ${isBookmarked
+                ? "border-teal-400/60 bg-teal-500/80 text-white"
+                : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+                }`}
             >
               {isBookmarked ? <BookmarkAdded /> : <BookmarkAdd />}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleHeroDownload}
-              aria-label={`Download ${title}`}
-              title={`Download ${title}`}
-              className="inline-flex min-h-[44px] min-w-[44px] h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/25 bg-white/12 text-white backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28)] transition-all hover:bg-white/22 cursor-pointer"
-            >
-              <Download />
             </button>
           </div>
         </div>
@@ -409,11 +303,10 @@ const Hero = ({ data = [] }: HeroProps) => {
                   type="button"
                   aria-label={`Show slide ${idx + 1}`}
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                    idx === activeIndex
-                      ? "w-8 bg-[var(--accent-primary)]"
-                      : "w-2 bg-white/35 hover:bg-white/60"
-                  }`}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${idx === activeIndex
+                    ? "w-8 bg-[var(--accent-primary)]"
+                    : "w-2 bg-white/35 hover:bg-white/60"
+                    }`}
                 />
               ))}
             </div>
